@@ -45,36 +45,56 @@ SETORES = {
 
 PALETA = {
     "light": {
-        "serie": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"],
+        "serie": [
+            "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948",
+            "#0097a7", "#8d6e63", "#7cb342", "#ab47bc", "#ff7043", "#5c6bc0", "#26a69a", "#c0ca33",
+        ],
         "texto": "#0b0b0b", "texto_2": "#52514e", "grade": "#e5e4e0",
-        "positivo": "#2a78d6", "negativo": "#e34948", "neutro": "#8f8e88",
+        "positivo": "#2a78d6", "verde": "#1baf7a", "negativo": "#e34948", "neutro": "#8f8e88",
+        "hover_bg": "#ffffff", "hover_borda": "#d0d7de",
     },
     "dark": {
-        "serie": ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"],
-        "texto": "#ffffff", "texto_2": "#c3c2b7", "grade": "#383835",
-        "positivo": "#3987e5", "negativo": "#e66767", "neutro": "#7c7b76",
+        "serie": [
+            "#3987e5", "#e87040", "#1fbf85", "#e0a100", "#df6c98", "#2ea043", "#9b8ff0", "#f06a6a",
+            "#26c6da", "#bcaaa4", "#9ccc65", "#ce93d8", "#ff8a65", "#7986cb", "#4db6ac", "#dce775",
+        ],
+        "texto": "#f0f3f6", "texto_2": "#b1bac4", "grade": "#262c36",
+        "positivo": "#3987e5", "verde": "#1fbf85", "negativo": "#f06a6a", "neutro": "#8b949e",
+        "hover_bg": "#161b22", "hover_borda": "#30363d",
     },
+}
+
+PLOTLY_CONFIG = {
+    "displaylogo": False,
+    "modeBarButtonsToRemove": ["lasso2d", "select2d"],
 }
 
 
 @dataclass(frozen=True)
 class Metrica:
     label: str
-    tipo: str  # usd_bi | pct | x | usd
+    tipo: str  # usd_bi | pct | pct_decimal | x | usd | dias
     divisor: float = 1.0
     ajuda: str = ""
+    delta_color: str = "normal"  # normal | inverse | off
 
     @property
     def unidade(self) -> str:
         return {"usd_bi": "US$ bi", "pct": "%", "pct_decimal": "%", "x": "x", "usd": "US$", "dias": "dias"}[self.tipo]
 
 
+@dataclass(frozen=True)
+class ResultadoValuation:
+    valor: float
+    aba_origem: str
+
+
 # Demonstrativos em US$ milhões; valor de mercado em US$ milhares.
 MILHAO_PARA_BILHAO = 1e3
 MILHAR_PARA_BILHAO = 1e6
 METRICAS = {
-    "pl_damodaran": Metrica("P/L Damodaran", "x", 1, "Preço sobre lucro pelo modelo Damodaran"),
-    "pl": Metrica("P/L", "x"),
+    "pl_damodaran": Metrica("P/L Damodaran", "x", 1, "Preço sobre lucro pelo modelo Damodaran", "off"),
+    "pl": Metrica("P/L", "x", 1, "Preço sobre lucro por ação", "off"),
     "lpa": Metrica("LPA", "usd", 1, "Lucro por ação diluído (básico quando não há o diluído), "
                    "ajustado por desdobramentos"),
     "lp": Metrica("L/P (earnings yield)", "pct"),
@@ -83,43 +103,43 @@ METRICAS = {
     "margem_bruta": Metrica("Margem bruta", "pct"),
     "margem_operacional": Metrica("Margem operacional", "pct"),
     "margem_ebitda": Metrica("Margem EBITDA", "pct"),
-    "pvp": Metrica("P/VPA", "x"),
+    "pvp": Metrica("P/VPA", "x", 1, "Preço sobre valor patrimonial por ação", "off"),
     "valor_mercado": Metrica("Valor de mercado", "usd_bi", MILHAR_PARA_BILHAO),
-    "divida_bruta": Metrica("Dívida bruta", "usd_bi", MILHAO_PARA_BILHAO),
+    "divida_bruta": Metrica("Dívida bruta", "usd_bi", MILHAO_PARA_BILHAO, delta_color="inverse"),
     "caixa": Metrica("Caixa e equivalentes", "usd_bi", MILHAO_PARA_BILHAO),
-    "divida_liquida": Metrica("Dívida líquida", "usd_bi", MILHAO_PARA_BILHAO),
-    "dl_ebitda": Metrica("Dívida líquida / EBITDA", "x"),
-    "dl_pl": Metrica("Dívida líquida / PL", "x"),
-    "ev_ebitda": Metrica("EV/EBITDA", "x"),
-    "roe": Metrica("ROE", "pct"),
-    "roic": Metrica("ROIC", "pct"),
+    "divida_liquida": Metrica("Dívida líquida", "usd_bi", MILHAO_PARA_BILHAO, delta_color="inverse"),
+    "dl_ebitda": Metrica("Dívida líquida / EBITDA", "x", 1, "Menor alavancagem indica menor risco financeiro", "inverse"),
+    "dl_pl": Metrica("Dívida líquida / PL", "x", 1, delta_color="inverse"),
+    "ev_ebitda": Metrica("EV/EBITDA", "x", 1, "Valor da firma sobre EBITDA", "off"),
+    "roe": Metrica("ROE", "pct", 1, "Retorno sobre o patrimônio líquido"),
+    "roic": Metrica("ROIC", "pct", 1, "Retorno sobre o capital investido"),
     "fco": Metrica("Fluxo de caixa operacional", "usd_bi", MILHAO_PARA_BILHAO),
-    "fci": Metrica("Fluxo de caixa de investimento", "usd_bi", MILHAO_PARA_BILHAO),
-    "fcf": Metrica("Fluxo de caixa de financiamento", "usd_bi", MILHAO_PARA_BILHAO),
+    "fci": Metrica("Fluxo de caixa de investimento", "usd_bi", MILHAO_PARA_BILHAO, delta_color="off"),
+    "fcf": Metrica("Fluxo de caixa de financiamento", "usd_bi", MILHAO_PARA_BILHAO, delta_color="off"),
     "free_cash_flow": Metrica("Free cash flow", "usd_bi", MILHAO_PARA_BILHAO),
     "free_cash_flow_yield": Metrica("Free cash flow yield", "pct"),
     "adjusted_free_cash_flow": Metrica("Adjusted Free Cash Flow", "usd_bi", MILHAO_PARA_BILHAO),
-    "sbc": Metrica("SBC", "usd_bi", MILHAO_PARA_BILHAO),
-    "capex": Metrica("Capex", "usd_bi", MILHAO_PARA_BILHAO),
-    "net_capex": Metrica("Net capex", "usd_bi", MILHAO_PARA_BILHAO),
-    "rd": Metrica("P&D", "usd_bi", MILHAO_PARA_BILHAO),
-    "adj_net_capex": Metrica("Net capex ajustado", "usd_bi", MILHAO_PARA_BILHAO),
-    "working_capital": Metrica("Capital de giro", "usd_bi", MILHAO_PARA_BILHAO),
-    "dso": Metrica("DSO", "dias"),
-    "dio": Metrica("DIO", "dias"),
-    "dpo": Metrica("DPO", "dias"),
+    "sbc": Metrica("SBC", "usd_bi", MILHAO_PARA_BILHAO, delta_color="inverse"),
+    "capex": Metrica("Capex", "usd_bi", MILHAO_PARA_BILHAO, delta_color="off"),
+    "net_capex": Metrica("Net capex", "usd_bi", MILHAO_PARA_BILHAO, delta_color="off"),
+    "rd": Metrica("P&D", "usd_bi", MILHAO_PARA_BILHAO, delta_color="off"),
+    "adj_net_capex": Metrica("Net capex ajustado", "usd_bi", MILHAO_PARA_BILHAO, delta_color="off"),
+    "working_capital": Metrica("Capital de giro", "usd_bi", MILHAO_PARA_BILHAO, delta_color="off"),
+    "dso": Metrica("DSO", "dias", delta_color="inverse"),
+    "dio": Metrica("DIO", "dias", delta_color="inverse"),
+    "dpo": Metrica("DPO", "dias", delta_color="off"),
     "cfo_ll": Metrica("CFO/LL", "x"),
     "cfo_ebitda": Metrica("CFO/EBITDA", "x"),
-    "accrual_ratio": Metrica("Accrual Ratio", "pct_decimal", 0.01),
+    "accrual_ratio": Metrica("Accrual Ratio", "pct_decimal", 0.01, delta_color="inverse"),
     "fcf_ll": Metrica("FCF/LL", "x"),
-    "recebiveis_receita": Metrica("Recebíveis/Receita", "pct_decimal", 0.01),
-    "capex_depreciacao": Metrica("CAPEX/Depreciação", "x"),
-    "reinvestment_rate": Metrica("Taxa de reinvestimento", "pct"),
+    "recebiveis_receita": Metrica("Recebíveis/Receita", "pct_decimal", 0.01, delta_color="inverse"),
+    "capex_depreciacao": Metrica("CAPEX/Depreciação", "x", delta_color="off"),
+    "reinvestment_rate": Metrica("Taxa de reinvestimento", "pct", delta_color="off"),
     "fcfe": Metrica("FCFE", "usd_bi", MILHAO_PARA_BILHAO),
     "fcff": Metrica("FCFF", "usd_bi", MILHAO_PARA_BILHAO),
     "buyback": Metrica("Recompra de ações", "usd_bi", MILHAO_PARA_BILHAO),
     "dpa": Metrica("Dividendos por ação", "usd"),
-    "payout": Metrica("Payout", "pct"),
+    "payout": Metrica("Payout", "pct", 1, "Parcela do lucro distribuída em dividendos", "off"),
 }
 
 RANKING = {
@@ -129,8 +149,40 @@ RANKING = {
     "dpa": "maior", "buyback": "maior",
     "dl_ebitda": "menor", "dl_pl": "menor",
 }
+CATEGORIAS_RANKING = {
+    "Todos": list(RANKING),
+    "Valuation": ["valor_mercado", "pl", "lp", "ev_ebitda"],
+    "Rentabilidade": ["roe", "roic", "margem_bruta", "margem_operacional", "margem_ebitda", "margem_liquida"],
+    "Caixa": ["fco", "free_cash_flow", "adjusted_free_cash_flow", "free_cash_flow_yield"],
+    "Proventos": ["dpa", "buyback"],
+    "Endividamento": ["dl_ebitda", "dl_pl"],
+}
 SO_POSITIVOS = ("pl", "ev_ebitda")
 MARGENS = ("margem_bruta", "margem_operacional", "margem_ebitda", "margem_liquida")
+
+# Modelos com layout 03_DCF: preco-alvo na celula especifica dessa aba.
+CELULAS_03_DCF = {
+    "amd": "B51", "avgo": "B51", "broadcom": "B51",
+    "amat": "B51", "applied_materials": "B51",
+    "ceg": "B51", "constellation": "B51", "nrg": "B51", "tln": "B51",
+    "kla_corporation": "B51", "klac": "B51",
+    "lam_research": "B51", "lrcx": "B51",
+    "talen": "B51", "vst": "B51", "vistra": "B51", "oklo": "B55",
+    "cadence": "B51", "cdns": "B51",
+    "intel": "B51", "intc": "B51", "micron": "B51", "mu": "B51",
+    "marvell": "B51", "mrvl": "B51",
+    "netflix": "B51", "nflx": "B51",
+    "palantir": "B51", "pltr": "B51",
+    "cloudflare": "B51", "net": "B51",
+    "datadog": "B51", "ddog": "B51",
+    "adobe": "B51", "adbe": "B51",
+    "servicenow": "B51", "now": "B51",
+    "ge_vernova": "B51", "gev": "B51",
+    "bwxt": "B51",
+    "bloom_energy": "B51", "be": "B51",
+    "qualcomm": "B51", "qcom": "B51",
+    "synopsys": "B51", "snps": "B51",
+}
 
 # Alguns arquivos antigos trazem caracteres acentuados corrompidos. A normalização
 # abaixo identifica a coluna pelo conteúdo e produz nomes internos estáveis.
@@ -338,10 +390,59 @@ def nome_empresa(pasta: str) -> str:
     return pasta.replace("_", " ").title()
 
 
+def ticker_do_arquivo(caminho: str | Path) -> str:
+    """Extrai o ticker (em minusculas) de arquivos ``<ticker>_indicators.xlsx`` ou ``<ticker>_10k.xlsx``."""
+    stem = Path(caminho).stem
+    for sufixo in ("_indicators", "_10k", "_10q"):
+        if stem.lower().endswith(sufixo):
+            return stem[:-len(sufixo)].lower()
+    return stem.rsplit("_", 1)[0].lower()
+
+
+def arquivo_demonstrativo_de(caminho: str | Path, tipo: str) -> Path:
+    arquivo = Path(caminho)
+    ticker = ticker_do_arquivo(arquivo)
+    sufixo = tipo.removeprefix("indicators_")
+    return arquivo.with_name(f"{ticker}_{sufixo}.xlsx")
+
+
+def _mtime_seguro(caminho: Path) -> float:
+    try:
+        return caminho.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def _cor_serie(cores: dict, indice: int) -> str:
+    serie = cores["serie"]
+    return serie[indice % len(serie)]
+
+
+def _importar_yfinance():
+    import yfinance as yf
+
+    yf.cache.set_cache_location(str(Path(tempfile.gettempdir()) / "analise-fundamentalista-yfinance"))
+    return yf
+
+
+def exibir_grafico(fig: go.Figure, *, key: str | None = None) -> None:
+    cores_escuro = PALETA["dark"]
+    fig.update_layout(
+        hoverlabel={
+            "bgcolor": cores_escuro["hover_bg"],
+            "bordercolor": cores_escuro["hover_borda"],
+            "font": {"color": cores_escuro["texto"], "size": 12},
+        }
+    )
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
+    st.plotly_chart(fig, width="stretch", theme="streamlit", config=PLOTLY_CONFIG, key=key)
+
+
 @st.cache_data(show_spinner=False)
-def mapear(raiz: str) -> dict:
-    """Devolve {setor: {empresa: {tipo: caminho}}} a partir dos arquivos Excel."""
-    catalogo: dict = {}
+def mapear(raiz: str) -> dict[str, dict[str, str]]:
+    """Devolve ``{setor: {empresa: caminho}}`` a partir dos arquivos Excel."""
+    catalogo: dict[str, dict[str, str]] = {}
     for arquivo in sorted(Path(raiz).glob("*/*/*_indicators.xlsx")):
         setor, empresa = arquivo.parent.parent.name, arquivo.parent.name
         catalogo.setdefault(setor, {})[empresa] = str(arquivo)
@@ -353,21 +454,24 @@ def _chave_coluna(nome: object) -> str:
 
 
 @st.cache_data(show_spinner=False)
-def carregar(caminho: str, aba: str, _mtime: float) -> pd.DataFrame:
+def carregar(caminho: str, aba: str, mtime: float, mtime_dre: float = 0.0) -> pd.DataFrame:  # noqa: ARG001
     """Lê uma aba de indicadores e prepara períodos e nomes internos de colunas."""
     bruto = pd.read_excel(caminho, sheet_name=aba)
+    if bruto.empty:
+        return pd.DataFrame(columns=["periodo"])
     periodo_bruto = bruto.iloc[:, 0]
     renomear = {c: COLUNAS[_chave_coluna(c)] for c in bruto.columns if _chave_coluna(c) in COLUNAS}
     df = bruto.rename(columns=renomear).copy()
     if aba == "indicators_10k":
-        df["periodo"] = periodo_bruto.astype("Int64").astype(str)
-        df = df.sort_values("periodo")
+        anos = pd.to_numeric(periodo_bruto, errors="coerce").astype("Int64")
+        df["periodo"] = anos.astype(str).where(anos.notna())
+        df = df.dropna(subset=["periodo"]).sort_values("periodo")
     else:
         datas = pd.to_datetime(periodo_bruto, errors="coerce")
-        ticker = Path(caminho).stem.removesuffix("_indicators")
+        ticker = ticker_do_arquivo(caminho)
         df["periodo"] = periodo_trimestral(datas, ticker).to_numpy()
         df["_data"] = datas
-        df = df.sort_values("_data")
+        df = df.dropna(subset=["periodo", "_data"]).sort_values("_data")
     if "valor_mercado" in df.columns and _acoes_em_milhares(caminho, aba):
         df["valor_mercado"] = pd.to_numeric(df["valor_mercado"], errors="coerce") / 1000
     return df.reset_index(drop=True)
@@ -378,8 +482,7 @@ def _acoes_em_milhares(caminho: str, aba: str) -> bool:
     do income statement: com acoes em milhoes o resultado sai em US$ mil (padrao do app);
     com acoes em milhares (ex.: CDNS, KLAC, PLTR) sai em US$. A maior empresa em milhoes
     tem ~25 mil (NVDA) e a menor em milhares ~90 mil (BWXT), dai o corte de 50 mil."""
-    ticker = Path(caminho).stem.removesuffix("_indicators")
-    demonstrativo = Path(caminho).with_name(f"{ticker}_{aba.removeprefix('indicators_')}.xlsx")
+    demonstrativo = arquivo_demonstrativo_de(caminho, aba)
     try:
         dre = pd.read_excel(demonstrativo, sheet_name="income_statement", index_col=0)
     except (OSError, ValueError):
@@ -395,18 +498,26 @@ def escala(df: pd.DataFrame, coluna: str) -> pd.Series:
 
 
 @st.cache_data(show_spinner=False)
-def carregar_receita(caminho: str, tipo: str, _mtime: float) -> pd.DataFrame:
+def carregar_receita(caminho: str, tipo: str, mtime: float) -> pd.DataFrame:  # noqa: ARG001
     """Carrega a receita do demonstrativo e a associa aos períodos dos indicadores."""
     demonstrativo = pd.read_excel(caminho, sheet_name="income_statement", index_col=0)
-    linha_receita = next((indice for indice in demonstrativo.index if _chave_coluna(indice) in {"revenue", "revenues", "net revenue", "net revenues"}), None)
+    linha_receita = next(
+        (indice for indice in demonstrativo.index
+         if _chave_coluna(indice) in {"revenue", "revenues", "net revenue", "net revenues"}),
+        None,
+    )
     if linha_receita is None:
         return pd.DataFrame(columns=["periodo", "receita"])
-    receita = pd.to_numeric(demonstrativo.loc[linha_receita], errors="coerce")
+    valores_receita = demonstrativo.loc[linha_receita]
+    if isinstance(valores_receita, pd.DataFrame):
+        valores_receita = valores_receita.iloc[0]
+    receita = pd.to_numeric(valores_receita, errors="coerce")
     datas = pd.to_datetime(receita.index, errors="coerce")
     if tipo == "indicators_10k":
-        periodos = datas.year.astype("Int64").astype(str)
+        anos = datas.year.astype("Int64")
+        periodos = anos.astype(str).where(anos.notna())
     else:
-        periodos = periodo_trimestral(datas, Path(caminho).stem.rsplit("_", 1)[0]).to_numpy()
+        periodos = periodo_trimestral(datas, ticker_do_arquivo(caminho)).to_numpy()
     return pd.DataFrame({"periodo": periodos, "receita": receita.to_numpy()}).dropna(subset=["periodo", "receita"])
 
 
@@ -427,7 +538,7 @@ def _linha_demonstrativo(demonstrativo: pd.DataFrame, *nomes: str) -> pd.Series 
 
 
 @st.cache_data(show_spinner=False)
-def carregar_lpa(caminho: str, tipo: str, _mtime: float) -> pd.DataFrame:
+def carregar_lpa(caminho: str, tipo: str, mtime: float) -> pd.DataFrame:  # noqa: ARG001
     """LPA do demonstrativo de resultados, como publicado (sem ajuste de desdobramento).
 
     Usa o LPA diluido e cai para o basico quando o diluido falta ou vem 0,00 com basico
@@ -452,26 +563,25 @@ def carregar_lpa(caminho: str, tipo: str, _mtime: float) -> pd.DataFrame:
     acoes = _linha_demonstrativo(demonstrativo, "number of shares - diluted", "number of shares - basic")
     if lucro is not None and acoes is not None:
         relacao = (lpa / (lucro / acoes)).where((lpa.abs() > 0.02) & (lucro != 0) & (acoes > 0))
-        escala = relacao / relacao.median()
+        escala_lpa = relacao / relacao.median()
     else:
-        escala = pd.Series(np.nan, index=lpa.index)
+        escala_lpa = pd.Series(np.nan, index=lpa.index)
 
     datas = pd.to_datetime(lpa.index, errors="coerce")
     if tipo == "indicators_10k":
-        periodos = datas.year.astype("Int64").astype(str)
+        anos = datas.year.astype("Int64")
+        periodos = anos.astype(str).where(anos.notna())
     else:
-        periodos = periodo_trimestral(datas, Path(caminho).stem.rsplit("_", 1)[0]).to_numpy()
+        periodos = periodo_trimestral(datas, ticker_do_arquivo(caminho)).to_numpy()
     df = pd.DataFrame({"periodo": periodos, "data_fim": datas, "lpa": lpa.to_numpy(),
-                       "escala": escala.reindex(lpa.index).to_numpy()})
-    return df.dropna(subset=["data_fim", "lpa"]).sort_values("data_fim").drop_duplicates("periodo", keep="last")
+                       "escala": escala_lpa.reindex(lpa.index).to_numpy()})
+    return df.dropna(subset=["periodo", "data_fim", "lpa"]).sort_values("data_fim").drop_duplicates("periodo", keep="last")
 
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def carregar_desdobramentos(ticker: str) -> pd.Series | None:
     """Historico de desdobramentos do Yahoo (razao novas/antigas acoes); None se falhar."""
-    import yfinance as yf
-
-    yf.cache.set_cache_location(str(Path(tempfile.gettempdir()) / "analise-fundamentalista-yfinance"))
+    yf = _importar_yfinance()
     try:
         desdobramentos = yf.Ticker(ticker).splits
     except (KeyError, RequestsError, ValueError, YFException):
@@ -520,11 +630,20 @@ def fmt(valor: float, tipo: str) -> str:
 
 
 def _layout(fig: go.Figure, cores: dict, titulo: str, unidade: str, n_series: int) -> go.Figure:
-    margem_inferior = 58 if n_series >= 2 else 8
-    fig.update_layout(title={'text': titulo, 'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"}, height=360,
-                      margin={'l': 8, 'r': 64, 't': 56, 'b': margem_inferior}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      font={'color': cores["texto_2"], 'size': 12}, hovermode="x unified", showlegend=n_series >= 2,
-                      legend={'orientation': "h", 'yanchor': "top", 'y': -0.2, 'xanchor': "left", 'x': 0, 'bgcolor': "rgba(0,0,0,0)", 'font': {'color': cores["texto_2"]}}, bargap=0.35)
+    margem_inferior = 58 if n_series >= 2 else 16
+    fig.update_layout(
+        title={'text': titulo, 'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"},
+        height=370,
+        margin={'l': 8, 'r': 48, 't': 54, 'b': margem_inferior},
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font={'family': "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'color': cores["texto_2"], 'size': 12},
+        hovermode="x unified",
+        showlegend=n_series >= 2,
+        legend={'orientation': "h", 'yanchor': "top", 'y': -0.2, 'xanchor': "left", 'x': 0,
+                'bgcolor': "rgba(0,0,0,0)", 'font': {'color': cores["texto_2"]}},
+        bargap=0.35,
+    )
     fig.update_xaxes(showgrid=False, linecolor=cores["grade"], tickcolor=cores["grade"], ticks="outside", type="category")
     fig.update_yaxes(showgrid=True, gridcolor=cores["grade"], zeroline=True, zerolinecolor=cores["grade"], zerolinewidth=1,
                      title={'text': unidade, 'font': {'size': 11, 'color': cores["texto_2"]}})
@@ -535,16 +654,18 @@ def linhas(df: pd.DataFrame, colunas: list[str], titulo: str, cores: dict) -> go
     fig = go.Figure()
     for i, coluna in enumerate(colunas):
         metrica, valores = METRICAS[coluna], escala(df, coluna)
+        cor = _cor_serie(cores, i)
         fig.add_trace(go.Scatter(x=df["periodo"], y=valores, name=metrica.label, mode="lines+markers",
-                                 line={'color': cores["serie"][i], 'width': 2}, marker={'size': 8, 'color': cores["serie"][i]},
-                                 hovertemplate=f"{metrica.label}: %{{customdata}}<extra></extra>", customdata=[fmt(v, metrica.tipo) for v in valores]))
+                                 line={'color': cor, 'width': 2.2}, marker={'size': 7, 'color': cor},
+                                 hovertemplate=f"{metrica.label}: %{{customdata}}<extra></extra>",
+                                 customdata=[fmt(v, metrica.tipo) for v in valores]))
     return _layout(fig, cores, titulo, METRICAS[colunas[0]].unidade, len(colunas))
 
 
 def linhas_com_referencia_zero(df: pd.DataFrame, colunas: list[str], titulo: str, cores: dict) -> go.Figure:
     """Desenha linhas de indicadores e destaca o nível zero."""
     fig = linhas(df, colunas, titulo, cores)
-    fig.add_hline(y=0, line={"color": cores["negativo"], "width": 1.5})
+    fig.add_hline(y=0, line={"color": cores["negativo"], "width": 1.5, "dash": "dot"})
     return fig
 
 
@@ -552,7 +673,7 @@ def barras(df: pd.DataFrame, colunas: list[str], titulo: str, cores: dict) -> go
     fig, uma_serie = go.Figure(), len(colunas) == 1
     for i, coluna in enumerate(colunas):
         metrica, valores = METRICAS[coluna], escala(df, coluna)
-        cor = [cores["positivo"] if v >= 0 else cores["negativo"] for v in valores.fillna(0)] if uma_serie else cores["serie"][i]
+        cor = [cores["positivo"] if v >= 0 else cores["negativo"] for v in valores.fillna(0)] if uma_serie else _cor_serie(cores, i)
         fig.add_trace(go.Bar(x=df["periodo"], y=valores, name=metrica.label, marker={'color': cor, 'line': {'width': 0}},
                              text=[numero(v) for v in valores] if uma_serie and len(df) <= 12 else None, textposition="outside", cliponaxis=False,
                              hovertemplate=f"{metrica.label}: %{{customdata}}<extra></extra>", customdata=[fmt(v, metrica.tipo) for v in valores]))
@@ -574,7 +695,7 @@ def receita_dso(df: pd.DataFrame, receita: pd.DataFrame, cores: dict) -> go.Figu
     ), secondary_y=False)
     fig.add_trace(go.Scatter(
         x=dados["periodo"], y=valores_dso, name="DSO", mode="lines+markers",
-        line={"color": cores["serie"][1], "width": 2}, marker={"size": 8, "color": cores["serie"][1]},
+        line={"color": cores["serie"][1], "width": 2.2}, marker={"size": 7, "color": cores["serie"][1]},
         hovertemplate="DSO: %{y:,.2f} dias<extra></extra>",
     ), secondary_y=True)
     _layout(fig, cores, "Receita e DSO (contas a receber)", "US$ bi", 2)
@@ -583,23 +704,30 @@ def receita_dso(df: pd.DataFrame, receita: pd.DataFrame, cores: dict) -> go.Figu
     return fig
 
 
-def bloco(df: pd.DataFrame, cores: dict, graficos: list) -> None:
+def bloco(df: pd.DataFrame, cores: dict, graficos: list, *, prefixo_chave: str = "") -> None:
     graficos = [g for g in graficos if g[1]]
     if not graficos:
         st.info("Nenhum indicador desta seção está disponível neste arquivo.")
         return
     for inicio in range(0, len(graficos), 2):
-        for coluna_st, (desenhar, colunas, titulo) in zip(st.columns(2), graficos[inicio:inicio + 2]):
+        par = graficos[inicio:inicio + 2]
+        colunas_st = st.columns(2) if len(par) == 2 else [st.container()]
+        for coluna_st, (desenhar, colunas, titulo) in zip(colunas_st, par):
             with coluna_st:
-                st.plotly_chart(desenhar(df, colunas, titulo, cores), width="stretch", key=titulo)
+                with st.container(border=True):
+                    exibir_grafico(desenhar(df, colunas, titulo, cores), key=f"{prefixo_chave}{titulo}")
 
 
 def periodos_do_catalogo(catalogo: dict, tipo: str, setores: list[str]) -> list[str]:
     periodos: set[str] = set()
     for setor in setores:
         for caminho in catalogo.get(setor, {}).values():
-            df = carregar(caminho, tipo, Path(caminho).stat().st_mtime)
-            periodos.update(df["periodo"])
+            arquivo = Path(caminho)
+            try:
+                df = carregar(caminho, tipo, _mtime_seguro(arquivo), _mtime_seguro(arquivo_demonstrativo_de(arquivo, tipo)))
+            except (ValueError, OSError):
+                continue
+            periodos.update(df["periodo"].dropna())
     return sorted(periodos, reverse=True)
 
 
@@ -607,7 +735,11 @@ def comparativo(catalogo: dict, tipo: str, setores: list[str], periodo: str | No
     registros = []
     for setor in setores:
         for empresa, caminho in sorted(catalogo.get(setor, {}).items()):
-            df = carregar(caminho, tipo, Path(caminho).stat().st_mtime)
+            arquivo = Path(caminho)
+            try:
+                df = carregar(caminho, tipo, _mtime_seguro(arquivo), _mtime_seguro(arquivo_demonstrativo_de(arquivo, tipo)))
+            except (ValueError, OSError):
+                continue
             recorte = df if periodo is None else df[df["periodo"] == periodo]
             if recorte.empty:
                 continue
@@ -696,58 +828,38 @@ def _numero_da_celula(valor: object) -> float | None:
     return numero if pd.notna(numero) else None
 
 
-def _valor_valuation(caminho: Path) -> float | None:
-    """Le o preco-alvo nos layouts de valuation disponiveis."""
+def _valor_valuation(caminho: Path) -> ResultadoValuation | None:
+    """Lê o preço-alvo nos layouts de valuation disponíveis e informa a aba de origem."""
     livro = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
+    try:
+        identificadores = [caminho.parent.name.casefold(), *caminho.stem.casefold().split("_")]
+        celula_03_dcf = next((CELULAS_03_DCF[identificador] for identificador in identificadores
+                              if identificador in CELULAS_03_DCF), None)
+        if celula_03_dcf and "03_DCF" in livro.sheetnames:
+            valor_03_dcf = _numero_da_celula(livro["03_DCF"][celula_03_dcf].value)
+            if valor_03_dcf is not None:
+                return ResultadoValuation(valor_03_dcf, "03_DCF")
 
-    # Modelos com layout 03_DCF: preco-alvo na celula especifica dessa aba.
-    celulas_03_dcf = {
-        "amd": "B51", "avgo": "B51", "broadcom": "B51",
-        "amat": "B51", "applied_materials": "B51",
-        "ceg": "B51", "constellation": "B51", "nrg": "B51", "tln": "B51",
-        "kla_corporation": "B51", "klac": "B51",
-        "lam_research": "B51", "lrcx": "B51",
-        "talen": "B51", "vst": "B51", "vistra": "B51", "oklo": "B55",
-        "cadence": "B51", "cdns": "B51",
-        "intel": "B51", "intc": "B51", "micron": "B51", "mu": "B51",
-        "marvell": "B51", "mrvl": "B51",
-        "netflix": "B51", "nflx": "B51",
-        "palantir": "B51", "pltr": "B51",
-        "cloudflare": "B51", "net": "B51",
-        "datadog": "B51", "ddog": "B51",
-        "adobe": "B51", "adbe": "B51",
-        "servicenow": "B51", "now": "B51",
-        "ge_vernova": "B51", "gev": "B51",
-        "bwxt": "B51",
-        "bloom_energy": "B51", "be": "B51",
-        "qualcomm": "B51", "qcom": "B51",
-        "synopsys": "B51", "snps": "B51",
-    }
-    identificadores = [caminho.parent.name.casefold(), *caminho.stem.casefold().split("_")]
-    celula_03_dcf = next((celulas_03_dcf[identificador] for identificador in identificadores
-                           if identificador in celulas_03_dcf), None)
-    if celula_03_dcf and "03_DCF" in livro.sheetnames:
-        valor_03_dcf = _numero_da_celula(livro["03_DCF"][celula_03_dcf].value)
-        if valor_03_dcf is not None:
-            return valor_03_dcf
+        if "Valuation output" not in livro.sheetnames:
+            return None
+        aba = livro["Valuation output"]
 
-    if "Valuation output" not in livro.sheetnames:
+        # Layout padrao dos modelos de valuation existentes.
+        valor_b33 = _numero_da_celula(aba["B33"].value)
+        if valor_b33 is not None:
+            return ResultadoValuation(valor_b33, "Valuation output")
+
+        # O modelo da NVIDIA separa os fluxos de caixa por negocio. Nele, B33 e o
+        # valor presente do segmento de IA; o valuation por acao fica na linha
+        # identificada como "Estimated value /share" (atualmente B52).
+        for rotulo, valor in aba.iter_rows(min_col=1, max_col=2, values_only=True):
+            texto = unicodedata.normalize("NFKD", str(rotulo or "")).encode("ascii", "ignore").decode().lower()
+            if "estimated value" in texto and "share" in texto:
+                valor_estimado = _numero_da_celula(valor)
+                return ResultadoValuation(valor_estimado, "Valuation output") if valor_estimado is not None else None
         return None
-    aba = livro["Valuation output"]
-
-    # Layout padrao dos modelos de valuation existentes.
-    valor_b33 = _numero_da_celula(aba["B33"].value)
-    if valor_b33 is not None:
-        return valor_b33
-
-    # O modelo da NVIDIA separa os fluxos de caixa por negocio. Nele, B33 e o
-    # valor presente do segmento de IA; o valuation por acao fica na linha
-    # identificada como "Estimated value /share" (atualmente B52).
-    for rotulo, valor in aba.iter_rows(min_col=1, max_col=2, values_only=True):
-        texto = unicodedata.normalize("NFKD", str(rotulo or "")).encode("ascii", "ignore").decode().lower()
-        if "estimated value" in texto and "share" in texto:
-            return _numero_da_celula(valor)
-    return None
+    finally:
+        livro.close()
 
 
 def _aguardar_arquivo(caminho: Path, segundos: int = 12) -> bool:
@@ -759,7 +871,7 @@ def _aguardar_arquivo(caminho: Path, segundos: int = 12) -> bool:
     return False
 
 
-def _recalcular_b33(caminho: Path) -> float | None:
+def _recalcular_b33(caminho: Path) -> ResultadoValuation | None:
     """Recalcula uma copia do workbook no LibreOffice, sem tocar no arquivo fonte."""
     executavel = shutil.which("soffice")
     if not executavel:
@@ -794,18 +906,17 @@ def _recalcular_b33(caminho: Path) -> float | None:
 
 
 @st.cache_data(show_spinner=False)
-def carregar_valuation(caminho: str, _mtime: float) -> float | None:
-    """Le o valuation por acao; recorre ao LibreOffice se o Excel nao tiver resultado salvo."""
+def carregar_valuation(caminho: str, mtime: float) -> ResultadoValuation | None:  # noqa: ARG001
+    """Lê o valuation por ação; recorre ao LibreOffice se o Excel não tiver resultado salvo."""
     arquivo = Path(caminho)
-    return _valor_valuation(arquivo) or _recalcular_b33(arquivo)
+    resultado = _valor_valuation(arquivo)
+    return resultado if resultado is not None else _recalcular_b33(arquivo)
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def carregar_ohlc(ticker: str, periodo: str) -> pd.DataFrame:
     """Baixa OHLC diario para o candlestick, com cache local de uma hora."""
-    import yfinance as yf
-
-    yf.cache.set_cache_location(str(Path(tempfile.gettempdir()) / "analise-fundamentalista-yfinance"))
+    yf = _importar_yfinance()
     colunas = ["Open", "High", "Low", "Close"]
     try:
         dados = yf.download(ticker, period=periodo, interval="1d", auto_adjust=False,
@@ -818,9 +929,9 @@ def carregar_ohlc(ticker: str, periodo: str) -> pd.DataFrame:
 @st.cache_data(ttl=3600, show_spinner=False)
 def carregar_precos_fechamento(tickers: tuple[str, ...], periodo: str, auto_adjust: bool = True) -> pd.DataFrame:
     """Baixa os fechamentos ajustados dos ativos selecionados em uma unica consulta."""
-    import yfinance as yf
-
-    yf.cache.set_cache_location(str(Path(tempfile.gettempdir()) / "analise-fundamentalista-yfinance"))
+    if not tickers:
+        return pd.DataFrame()
+    yf = _importar_yfinance()
     try:
         dados = yf.download(list(tickers), period=periodo, interval="1d", auto_adjust=auto_adjust,
                             multi_level_index=False, progress=False)
@@ -846,10 +957,22 @@ def carregar_precos_fechamento(tickers: tuple[str, ...], periodo: str, auto_adju
     return fechamento.reindex(columns=list(tickers)).dropna(how="all")
 
 
+def classificar_valuation(preco_fechamento: float, valor_valuation: float | None) -> tuple[float, str]:
+    """Calcula Upside/Downside (%) e situação do preço frente ao valuation DCF."""
+    if valor_valuation is None or pd.isna(preco_fechamento) or preco_fechamento <= 0:
+        return float("nan"), "—"
+    upside_downside = (valor_valuation / preco_fechamento - 1) * 100
+    if abs(upside_downside) < 1e-6:
+        return 0.0, "Em linha"
+    if valor_valuation > preco_fechamento:
+        return upside_downside, "Subvalorizada"
+    return upside_downside, "Sobrevalorizada"
+
+
 def tabela_dcf_valuation(catalogo: dict) -> pd.DataFrame:
-    """Consolida o ultimo fechamento e o DCF mais recente de cada empresa."""
+    """Consolida o último fechamento e o DCF mais recente de cada empresa."""
     empresas = [
-        (Path(caminho).stem.removesuffix("_indicators").upper(), setor, empresa)
+        (ticker_do_arquivo(caminho).upper(), setor, empresa)
         for setor, empresas_setor in catalogo.items()
         for empresa, caminho in empresas_setor.items()
     ]
@@ -858,27 +981,21 @@ def tabela_dcf_valuation(catalogo: dict) -> pd.DataFrame:
     registros = []
     for ticker, setor_empresa, empresa in sorted(empresas):
         preco_fechamento = (
-            pd.to_numeric(precos[ticker], errors="coerce").dropna().iloc[-1]
+            float(pd.to_numeric(precos[ticker], errors="coerce").dropna().iloc[-1])
             if ticker in precos and precos[ticker].notna().any() else float("nan")
         )
         arquivo_valuation = arquivo_valuation_mais_recente(setor_empresa, empresa)
-        valor_valuation = (
-            carregar_valuation(str(arquivo_valuation), arquivo_valuation.stat().st_mtime)
+        resultado_val = (
+            carregar_valuation(str(arquivo_valuation), _mtime_seguro(arquivo_valuation))
             if arquivo_valuation is not None else None
         )
-        variacao = (
-            (preco_fechamento / valor_valuation - 1) * 100
-            if valor_valuation is not None and valor_valuation != 0 and pd.notna(preco_fechamento)
-            else float("nan")
-        )
-        status = (
-            "Sobrevalorizada" if variacao > 0 else "Subvalorizada" if variacao < 0 else "Em linha"
-        ) if pd.notna(variacao) else "—"
-        upside_downside = (
-            (valor_valuation / preco_fechamento - 1) * 100
-            if status in {"Subvalorizada", "Sobrevalorizada"} else float("nan")
+        valor_valuation = resultado_val.valor if resultado_val is not None else float("nan")
+        upside_downside, status = classificar_valuation(
+            preco_fechamento, resultado_val.valor if resultado_val is not None else None
         )
         registros.append({
+            "Empresa": nome_empresa(empresa),
+            "Setor": nome_setor(setor_empresa),
             "Ticker": ticker,
             "Preço de fechamento": preco_fechamento,
             "Valuation": valor_valuation,
@@ -889,29 +1006,82 @@ def tabela_dcf_valuation(catalogo: dict) -> pd.DataFrame:
     return pd.DataFrame(registros)
 
 
-def cor_variacao_valuation(valor: float) -> str:
+def cor_variacao_valuation(valor: float, cores: dict) -> str:
     """Define a cor do texto conforme o sinal da variação para a tabela de DCF."""
     if pd.isna(valor):
         return ""
     if valor > 0:
-        return "color: #1baf7a; font-weight: 600"
+        return f"color: {cores['verde']}; font-weight: 600"
     if valor < 0:
-        return "color: #e34948; font-weight: 600"
+        return f"color: {cores['negativo']}; font-weight: 600"
     return ""
+
+
+def grafico_upside_dcf(dados: pd.DataFrame, cores: dict, ticker_destaque: str) -> go.Figure | None:
+    """Gráfico horizontal de Upside/Downside (%) para comparação visual das empresas com DCF."""
+    validos = dados.dropna(subset=["Upside/Downside"]).sort_values("Upside/Downside", ascending=False)
+    if validos.empty:
+        return None
+    cores_barras = [
+        cores["verde"] if valor >= 0 else cores["negativo"]
+        for valor in validos["Upside/Downside"]
+    ]
+    bordas = [
+        cores["texto"] if ticker == ticker_destaque else "rgba(0,0,0,0)"
+        for ticker in validos["Ticker"]
+    ]
+    larguras_borda = [2 if ticker == ticker_destaque else 0 for ticker in validos["Ticker"]]
+    rotulos_y = [f"{row.Empresa} ({row.Ticker})" for row in validos.itertuples()]
+    fig = go.Figure(go.Bar(
+        x=validos["Upside/Downside"],
+        y=rotulos_y,
+        orientation="h",
+        marker={"color": cores_barras, "line": {"color": bordas, "width": larguras_borda}},
+        text=[f"{v:+.1f}%" for v in validos["Upside/Downside"]],
+        textposition="outside",
+        cliponaxis=False,
+        customdata=np.column_stack([
+            validos["Setor"],
+            [f"US$ {v:,.2f}" for v in validos["Preço de fechamento"]],
+            [f"US$ {v:,.2f}" for v in validos["Valuation"]],
+            validos["Status"],
+        ]),
+        hovertemplate=(
+            "<b>%{y}</b><br>Upside/Downside: %{x:+.2f}% (%{customdata[3]})"
+            "<br>Preço: %{customdata[1]} · DCF: %{customdata[2]}"
+            "<br>%{customdata[0]}<extra></extra>"
+        ),
+    ))
+    fig.add_vline(x=0, line={"color": cores["grade"], "width": 1.5})
+    fig.update_layout(
+        title={"text": "Upside / Downside frente ao Valuation DCF", "font": {"size": 15, "color": cores["texto"]},
+               "x": 0, "xanchor": "left"},
+        height=max(280, 28 * len(validos) + 95),
+        margin={"l": 8, "r": 72, "t": 52, "b": 16},
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font={"family": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", "color": cores["texto_2"], "size": 12},
+        showlegend=False,
+        bargap=0.3,
+    )
+    fig.update_xaxes(showgrid=True, gridcolor=cores["grade"], zeroline=False, title="Upside / Downside (%)")
+    fig.update_yaxes(type="category", autorange="reversed", showgrid=False)
+    return fig
 
 
 def linhas_mercado(dados: pd.DataFrame, titulo: str, unidade: str, cores: dict,
                    formato: str = "usd") -> go.Figure:
-    """Desenha linhas de mercado com o mesmo estilo dos demais graficos do painel."""
+    """Desenha linhas de mercado com o mesmo estilo dos demais gráficos do painel."""
     fig = go.Figure()
     for indice, ticker in enumerate(dados.columns):
         valores = dados[ticker]
+        cor = _cor_serie(cores, indice)
         texto_hover = ([f"{valor:.2%}" if pd.notna(valor) else "—" for valor in valores]
                        if formato == "pct"
                        else [f"US$ {valor:,.2f}" if pd.notna(valor) else "—" for valor in valores])
         fig.add_trace(go.Scatter(
             x=dados.index, y=valores, name=ticker, mode="lines",
-            line={'color': cores["serie"][indice], 'width': 2},
+            line={'color': cor, 'width': 2},
             hovertemplate=f"<b>{ticker}</b>: %{{customdata}}<extra></extra>",
             customdata=texto_hover,
         ))
@@ -922,13 +1092,34 @@ def linhas_mercado(dados: pd.DataFrame, titulo: str, unidade: str, cores: dict,
     return fig
 
 
-def grafico_retornos_logaritmicos(precos: pd.DataFrame) -> go.Figure:
-    """Reutiliza o subplot de histogramas e retornos logaritmicos do modulo comum."""
+MAX_ATIVOS_HISTOGRAMA = 34
+
+
+def grafico_retornos_logaritmicos(precos: pd.DataFrame, cores: dict) -> go.Figure | None:
+    """Reutiliza o subplot de histogramas e retornos logarítmicos com adaptação ao tema do painel."""
+    if len(precos.columns) > MAX_ATIVOS_HISTOGRAMA:
+        return None
+    retornos_comuns = np.log(precos / precos.shift(1)).dropna()
+    if len(retornos_comuns) < 2:
+        return None
     try:
         from funcoes_eua import plot_indicators_subplot_histogram
     except ModuleNotFoundError:
         from analise_eua.funcoes_eua import plot_indicators_subplot_histogram
-    return plot_indicators_subplot_histogram(precos, "acoes selecionadas")
+    fig = plot_indicators_subplot_histogram(precos, "ações selecionadas")
+    fig.update_layout(
+        title={'text': "Histogramas e série temporal dos retornos logarítmicos",
+               'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"},
+        width=None,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font={'family': "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+              'color': cores["texto_2"], 'size': 12},
+        margin={'l': 8, 'r': 24, 't': 64, 'b': 16},
+    )
+    fig.update_xaxes(gridcolor=cores["grade"], linecolor=cores["grade"])
+    fig.update_yaxes(gridcolor=cores["grade"], linecolor=cores["grade"])
+    return fig
 
 
 def coeficiente_hurst(serie: pd.Series) -> float:
@@ -952,7 +1143,7 @@ def coeficiente_hurst(serie: pd.Series) -> float:
 def tabela_risco_retorno(precos: pd.DataFrame, preco_mercado: pd.Series,
                           alpha: float = 0.05) -> pd.DataFrame:
     """Calcula indicadores diarios de risco e retorno para cada ativo selecionado."""
-    retorno_mercado = preco_mercado.pct_change().dropna()
+    retorno_mercado = preco_mercado.dropna().pct_change().dropna()
     registros = []
     for ticker in precos.columns:
         serie = precos[ticker].dropna()
@@ -963,22 +1154,27 @@ def tabela_risco_retorno(precos: pd.DataFrame, preco_mercado: pd.Series,
                 if len(alinhados) > 1 and variancia_mercado else float("nan"))
 
         anos = (serie.index[-1] - serie.index[0]).days / 365.25 if len(serie) > 1 else 0
-        cagr = (serie.iloc[-1] / serie.iloc[0]) ** (1 / anos) - 1 if anos > 0 and serie.iloc[0] > 0 else float("nan")
-        maior_drawdown = (serie / serie.cummax() - 1).min()
+        cagr = (
+            (serie.iloc[-1] / serie.iloc[0]) ** (1 / anos) - 1
+            if anos > 0 and serie.iloc[0] > 0 and serie.iloc[-1] > 0
+            else float("nan")
+        )
+        maior_drawdown = (serie / serie.cummax() - 1).min() if not serie.empty else float("nan")
         hurst = coeficiente_hurst(serie)
-        var = retornos.quantile(alpha)
-        cvar = retornos[retornos <= var].mean()
+        var = retornos.quantile(alpha) if not retornos.empty else float("nan")
+        cvar = retornos[retornos <= var].mean() if pd.notna(var) else float("nan")
 
-        try:
-            graus_liberdade, loc, escala_t = student_t.fit(retornos)
-            quantil_t = student_t.ppf(alpha, graus_liberdade)
-            var_t = loc + escala_t * quantil_t
-            cvar_t = (loc - escala_t * (graus_liberdade + quantil_t ** 2)
-                      * student_t.pdf(quantil_t, graus_liberdade) / (alpha * (graus_liberdade - 1)))
-            if graus_liberdade <= 1:
-                cvar_t = float("nan")
-        except (ValueError, FloatingPointError):
-            var_t, cvar_t = float("nan"), float("nan")
+        var_t, cvar_t = float("nan"), float("nan")
+        if len(retornos) >= 10:
+            try:
+                graus_liberdade, loc, escala_t = student_t.fit(retornos)
+                quantil_t = student_t.ppf(alpha, graus_liberdade)
+                var_t = loc + escala_t * quantil_t
+                if graus_liberdade > 1:
+                    cvar_t = (loc - escala_t * (graus_liberdade + quantil_t ** 2)
+                              * student_t.pdf(quantil_t, graus_liberdade) / (alpha * (graus_liberdade - 1)))
+            except (ValueError, RuntimeError, FloatingPointError):
+                var_t, cvar_t = float("nan"), float("nan")
 
         registros.append({
             "Ação": ticker,
@@ -997,7 +1193,7 @@ def tabela_risco_retorno(precos: pd.DataFrame, preco_mercado: pd.Series,
 def heatmap_retornos_anuais(precos: pd.DataFrame, cores: dict) -> go.Figure | None:
     """Mostra o retorno de cada ano-calendario em uma matriz de acoes e anos."""
     fechamentos_anuais = precos.resample("YE").last()
-    retornos_anuais = (fechamentos_anuais.pct_change().iloc[1:] * 100).dropna(how="all")
+    retornos_anuais = (fechamentos_anuais.pct_change(fill_method=None).iloc[1:] * 100).dropna(how="all")
     if retornos_anuais.empty:
         return None
 
@@ -1012,9 +1208,9 @@ def heatmap_retornos_anuais(precos: pd.DataFrame, cores: dict) -> go.Figure | No
     ))
     fig.update_layout(
         title={'text': "Heatmap dos retornos anuais", 'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"},
-        height=max(260, 44 * len(matriz) + 145), margin={'l': 8, 'r': 64, 't': 56, 'b': 8},
+        height=max(260, 44 * len(matriz) + 145), margin={'l': 8, 'r': 64, 't': 56, 'b': 16},
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font={'color': cores["texto_2"], 'size': 12},
+        font={'family': "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'color': cores["texto_2"], 'size': 12},
     )
     fig.update_xaxes(side="bottom", type="category")
     fig.update_yaxes(type="category", autorange="reversed")
@@ -1023,7 +1219,7 @@ def heatmap_retornos_anuais(precos: pd.DataFrame, cores: dict) -> go.Figure | No
 
 def heatmap_correlacao(precos: pd.DataFrame, cores: dict) -> go.Figure | None:
     """Mostra a correlacao dos retornos diarios entre as acoes selecionadas."""
-    correlacao = precos.pct_change().corr().dropna(how="all").dropna(how="all", axis=1)
+    correlacao = precos.pct_change(fill_method=None).corr().dropna(how="all").dropna(how="all", axis=1)
     if correlacao.empty:
         return None
 
@@ -1036,9 +1232,9 @@ def heatmap_correlacao(precos: pd.DataFrame, cores: dict) -> go.Figure | None:
     ))
     fig.update_layout(
         title={'text': "Heatmap de correlação", 'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"},
-        height=max(300, 48 * len(correlacao) + 145), margin={'l': 8, 'r': 86, 't': 56, 'b': 8},
+        height=max(300, 48 * len(correlacao) + 145), margin={'l': 8, 'r': 86, 't': 56, 'b': 16},
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font={'color': cores["texto_2"], 'size': 12},
+        font={'family': "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'color': cores["texto_2"], 'size': 12},
     )
     fig.update_xaxes(side="bottom", type="category")
     fig.update_yaxes(type="category", autorange="reversed")
@@ -1047,7 +1243,7 @@ def heatmap_correlacao(precos: pd.DataFrame, cores: dict) -> go.Figure | None:
 
 def grafico_risco_retorno(precos: pd.DataFrame, tabela: pd.DataFrame, cores: dict) -> go.Figure:
     """Relaciona volatilidade anualizada e CAGR das acoes selecionadas."""
-    volatilidade = precos.pct_change().std() * (252 ** 0.5) * 100
+    volatilidade = precos.pct_change(fill_method=None).std() * (252 ** 0.5) * 100
     dados = pd.DataFrame({
         "Ação": tabela.iloc[:, 0],
         "Volatilidade anualizada": tabela.iloc[:, 0].map(volatilidade),
@@ -1055,17 +1251,19 @@ def grafico_risco_retorno(precos: pd.DataFrame, tabela: pd.DataFrame, cores: dic
     }).dropna()
     fig = go.Figure()
     for indice, linha in dados.reset_index(drop=True).iterrows():
+        cor = _cor_serie(cores, indice)
         fig.add_trace(go.Scatter(
             x=[linha["Volatilidade anualizada"]], y=[linha["CAGR"]], mode="markers+text",
             name=linha["Ação"], text=[linha["Ação"]], textposition="top center",
-            marker={'size': 13, 'color': cores["serie"][indice], 'line': {'color': cores["texto"], 'width': 1}},
+            marker={'size': 13, 'color': cor, 'line': {'color': cores["texto"], 'width': 1}},
             hovertemplate=(f"<b>{linha['Ação']}</b><br>Volatilidade anualizada: "
                            "%{x:.2f}%<br>CAGR: %{y:.2f}%<extra></extra>"),
         ))
     fig.update_layout(
         title={'text': "Risco e retorno", 'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"},
-        height=430, margin={'l': 8, 'r': 24, 't': 56, 'b': 8}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font={'color': cores["texto_2"], 'size': 12}, showlegend=False,
+        height=430, margin={'l': 8, 'r': 24, 't': 56, 'b': 16}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font={'family': "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'color': cores["texto_2"], 'size': 12},
+        showlegend=False,
     )
     fig.update_xaxes(title="Volatilidade anualizada (%)", showgrid=True, gridcolor=cores["grade"], zeroline=False)
     fig.update_yaxes(title="CAGR (%)", showgrid=True, gridcolor=cores["grade"], zeroline=True,
@@ -1128,9 +1326,10 @@ def candlestick_bollinger(precos: pd.DataFrame, ticker: str, cores: dict,
     fig.update_layout(
         title={'text': f"{ticker} — preços e bandas de Bollinger", 'font': {'size': 15, 'color': cores["texto"]},
                'x': 0, 'xanchor': "left"},
-        height=520, margin={'l': 8, 'r': 64, 't': 56, 'b': 58},
+        height=500, margin={'l': 8, 'r': 48, 't': 54, 'b': 58},
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font={'color': cores["texto_2"], 'size': 12}, hovermode="closest",
+        font={'family': "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'color': cores["texto_2"], 'size': 12},
+        hovermode="closest",
         legend={'orientation': "h", 'yanchor': "top", 'y': -0.12, 'xanchor': "left", 'x': 0,
                 'bgcolor': "rgba(0,0,0,0)", 'font': {'color': cores["texto_2"]}},
         xaxis_rangeslider_visible=False,
@@ -1141,25 +1340,25 @@ def candlestick_bollinger(precos: pd.DataFrame, ticker: str, cores: dict,
     return fig
 
 
-def candlestick(precos: pd.DataFrame, ticker: str, valor: float, arquivo: Path, cores: dict) -> go.Figure:
+def candlestick(precos: pd.DataFrame, ticker: str, valor: float, cores: dict) -> go.Figure:
     fig = go.Figure(go.Candlestick(
         x=precos.index, open=precos["Open"], high=precos["High"], low=precos["Low"], close=precos["Close"],
         name=ticker, increasing_line_color=cores["positivo"], decreasing_line_color=cores["negativo"],
+        increasing_fillcolor=cores["positivo"], decreasing_fillcolor=cores["negativo"],
     ))
     fig.add_hline(y=valor, line={'color': cores["serie"][1], 'width': 2, 'dash': "dash"},
-                  annotation_text=f"Valuation: US$ {valor:,.2f}", annotation_position="top left",
+                  annotation_text=f"Valuation DCF: US$ {valor:,.2f}", annotation_position="top left",
                   annotation_font_color=cores["serie"][1])
     fig.update_layout(
-        title={'text': f"{ticker} - preço de mercado e valuation", 'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"},
-        height=520, margin={'l': 8, 'r': 64, 't': 56, 'b': 8}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font={'color': cores["texto_2"], 'size': 12}, hovermode="x unified", showlegend=False,
+        title={'text': f"{ticker} — preço de mercado e valuation DCF", 'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"},
+        height=500, margin={'l': 8, 'r': 48, 't': 54, 'b': 16}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font={'family': "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'color': cores["texto_2"], 'size': 12},
+        hovermode="x unified", showlegend=False,
         xaxis_rangeslider_visible=False,
     )
-    fig.update_xaxes(showgrid=False, linecolor=cores["grade"])
-    fig.update_yaxes(showgrid=True, gridcolor=cores["grade"], zeroline=False, title="US$ por acao")
-    fig.add_annotation(xref="paper", yref="paper", x=0, y=-0.14, showarrow=False, xanchor="left",
-                       text=f"Valuation obtido de {arquivo.name}, na aba Valuation output.",
-                       font={'size': 11, 'color': cores["texto_2"]})
+    fig.update_xaxes(showgrid=False, linecolor=cores["grade"], tickcolor=cores["grade"], ticks="outside")
+    fig.update_yaxes(showgrid=True, gridcolor=cores["grade"], zeroline=False,
+                     title={'text': "US$ por ação", 'font': {'size': 11, 'color': cores["texto_2"]}})
     return fig
 
 
@@ -1171,19 +1370,21 @@ RESULTADO_LPA = {
 
 
 @st.cache_data(show_spinner=False)
-def carregar_projecoes(caminho: str, ticker: str, _mtime: float) -> pd.DataFrame | None:
+def carregar_projecoes(caminho: str, ticker: str, mtime: float) -> pd.DataFrame | None:  # noqa: ARG001
     """LPA divulgado e projecao do mercado de uma empresa em ``projecoes_<setor>.xlsx``.
 
     Cada aba e uma empresa (nome da aba = ticker). A primeira linha traz o ticker e a
     segunda, o cabecalho ``Data | Exercício | LPA | Projeção``. O exercicio vem como
     texto ``MM/AAAA`` ou como data, conforme o arquivo. Devolve None se nao houver aba.
     """
-    aba = next((nome for nome in pd.ExcelFile(caminho).sheet_names
-                if nome.strip().lower() == ticker.lower()), None)
-    if aba is None:
-        return None
-    bruto = pd.read_excel(caminho, sheet_name=aba, header=1)
+    with pd.ExcelFile(caminho) as excel:
+        aba = next((nome for nome in excel.sheet_names if nome.strip().lower() == ticker.lower()), None)
+        if aba is None:
+            return None
+        bruto = excel.parse(aba, header=1)
     bruto.columns = [_chave_coluna(coluna) for coluna in bruto.columns]
+    if not {"data", "exercicio", "lpa", "projecao"}.issubset(bruto.columns):
+        return None
     exercicio = bruto["exercicio"].map(
         lambda valor: pd.Timestamp(valor) if isinstance(valor, datetime)
         else pd.to_datetime(str(valor).strip(), format="%m/%Y", errors="coerce"))
@@ -1241,314 +1442,919 @@ def grafico_surpresa_lpa(projecoes: pd.DataFrame, cores: dict) -> go.Figure:
     return _layout(fig, cores, "Surpresa do LPA (divulgado − projeção)", "US$ por ação", 1)
 
 
-st.set_page_config(page_title="Indicadores fundamentalistas — EUA", page_icon="📊", layout="wide")
-tema = getattr(st.context.theme, "type", None) or "light"
-cores = PALETA.get(tema, PALETA["light"])
+# ---------------------------------------------------------------------------
+# Interface Streamlit
+# ---------------------------------------------------------------------------
+SECOES = (
+    "Fundamentalista",
+    "Valuation (DCF)",
+    "Comparação setorial",
+    "Mercado & risco",
+)
 
-st.sidebar.header("Empresa")
-raiz = st.sidebar.text_input("Diretório dos indicadores", value=RAIZ_PADRAO)
-if not Path(raiz).is_dir():
-    st.error(f"Diretório não encontrado: `{raiz}`")
-    st.stop()
-catalogo = mapear(raiz)
-if not catalogo:
-    st.error(f"Nenhum arquivo no padrão `<setor>/<empresa>/<ticker>_indicators.xlsx` em `{raiz}`.")
-    st.stop()
 
-setor = st.sidebar.selectbox("Setor", sorted(catalogo), format_func=nome_setor)
-empresa = st.sidebar.selectbox("Empresa", sorted(catalogo[setor]), format_func=nome_empresa)
-caminho = catalogo[setor][empresa]
-tipo = st.sidebar.radio("Periodicidade", ["indicators_10k", "indicators_10q"], horizontal=True,
-                        format_func=lambda valor: "Anual (10-K)" if valor == "indicators_10k" else "Trimestral (10-Q)")
-if st.sidebar.button("Atualizar lista de empresas", width="stretch"):
-    mapear.clear()
-    carregar.clear()
-    st.rerun()
-
-arquivo = Path(caminho)
-try:
-    df = carregar(caminho, tipo, arquivo.stat().st_mtime)
-except ValueError:
-    st.error(f"A aba `{tipo}` não foi encontrada em `{arquivo.name}`.")
-    st.stop()
-ticker_arquivo = arquivo.stem.removesuffix("_indicators")
-arquivo_resultados = arquivo.with_name(f"{ticker_arquivo}_{tipo.removeprefix('indicators_')}.xlsx")
-aviso_lpa = None
-if arquivo_resultados.is_file():
-    lpa_publicado = carregar_lpa(str(arquivo_resultados), tipo, arquivo_resultados.stat().st_mtime)
-    if not lpa_publicado.empty:
-        desdobramentos = carregar_desdobramentos(ticker_arquivo.upper())
-        if desdobramentos is None:
-            aviso_lpa = ("Não foi possível obter o histórico de desdobramentos no Yahoo Finance; "
-                         "o LPA aparece como publicado, sem ajuste.")
-            desdobramentos = pd.Series(dtype=float)
-        lpa_publicado = lpa_publicado.assign(lpa=ajustar_desdobramentos(lpa_publicado, desdobramentos, tipo))
-        df = df.merge(lpa_publicado[["periodo", "lpa"]], on="periodo", how="left")
-disponiveis = [coluna for coluna in METRICAS if coluna in df.columns]
-
-st.sidebar.header("Período")
-periodos = df["periodo"].tolist()
-inicio, fim = st.sidebar.select_slider("Intervalo", options=periodos, value=(periodos[0], periodos[-1]), label_visibility="collapsed")
-df = df[(df["periodo"] >= inicio) & (df["periodo"] <= fim)].reset_index(drop=True)
-
-titulo_empresa = nome_empresa(empresa)
-st.title(f"{titulo_empresa} — indicadores fundamentalistas")
-st.caption(f"{nome_setor(setor)} · {'anual (10-K)' if tipo == 'indicators_10k' else 'trimestral (10-Q)'} · {len(df)} períodos "
-           f"({df['periodo'].iloc[0]} a {df['periodo'].iloc[-1]}) · valores monetários em US$ bilhões · {arquivo.name}")
-
-st.subheader(f"Último período · {df['periodo'].iloc[-1]}")
-destaques = [c for c in ("pl", "pvp", "ev_ebitda", "roe", "roic", "margem_liquida", "dl_ebitda", "payout") if c in disponiveis]
-for faixa in (destaques[:4], destaques[4:]):
-    if faixa:
-        for coluna_st, coluna in zip(st.columns(len(faixa)), faixa):
-            metrica, valores = METRICAS[coluna], escala(df, coluna)
-            atual, anterior = valores.iloc[-1], valores.iloc[-2] if len(valores) > 1 else None
-            delta = None if anterior is None or pd.isna(atual) or pd.isna(anterior) else atual - anterior
-            coluna_st.metric(metrica.label, fmt(atual, metrica.tipo), None if delta is None else fmt(delta, metrica.tipo), help=metrica.ajuda or None)
-
-aba_sobre, *abas = st.tabs(["Sobre a empresa", "Valuation", "Rentabilidade", "Endividamento", "Fluxo de caixa", "Proventos", "Fraude", "Explorar", "Dados", "Comparação múltiplos", "Indicadores gerais", "DCF valuation", "DCF valuation tabela", "LPA vs projeção"])
-
-def existentes(*colunas: str) -> list[str]:
-    return [coluna for coluna in colunas if coluna in disponiveis]
-
-with aba_sobre:
-    st.subheader(f"{titulo_empresa} ({ticker_arquivo.upper()})")
-    st.write(SOBRE_EMPRESA.get(ticker_arquivo.lower(),
-                               "Ainda não há texto para esta empresa. Inclua-o em `SOBRE_EMPRESA`, no início do app."))
-    # Grafo de receita: <raiz>/<setor>/<empresa>/<ticker>_grafo_receita_<periodo>.html (o mais recente).
-    pasta_grafo = Path(RAIZ_GRAFO_RECEITA) / setor / empresa
-    grafos = sorted(pasta_grafo.glob(f"{ticker_arquivo.lower()}_grafo_receita_*.html"), key=lambda p: p.stat().st_mtime)
-    if grafos:
-        st.subheader("Como a empresa gera receita")
-        st.caption(f"Grafo interativo: passe o mouse ou clique nos nós para ver o detalhe · {grafos[-1].name}")
-        components.html(grafos[-1].read_text(encoding="utf-8"), height=ALTURA_GRAFO_RECEITA, scrolling=True)
-
-with abas[0]:
-    bloco(df, cores, [(linhas, existentes("pl_damodaran", "pl", "pvp", "ev_ebitda"), "Múltiplos de mercado"),
-                       (linhas, existentes("lp"), "Earnings yield (L/P)"),
-                       (barras, existentes("valor_mercado"), "Valor de mercado"),
-                       (barras, existentes("lpa"), "LPA (ajustado por desdobramentos)")])
-    if aviso_lpa:
-        st.caption(aviso_lpa)
-
-with abas[10]:
-    arquivo_valuation = arquivo_valuation_mais_recente(setor, empresa)
-    st.subheader("Preço de mercado e valuation")
-    if arquivo_valuation is None:
-        st.info("Nao ha arquivo de valuation para esta empresa no diretorio de valuations.")
-    else:
-        st.caption(f"A linha horizontal usa o valuation do arquivo **{arquivo_valuation.name}**.")
-        with st.spinner("Lendo o valuation mais recente..."):
-            valor_valuation = carregar_valuation(str(arquivo_valuation), arquivo_valuation.stat().st_mtime)
-        if valor_valuation is None:
-            st.warning(f"Nao foi possivel obter o valuation por acao de `{arquivo_valuation.name}`.")
-        else:
-            opcoes_candlestick = {"6 meses": "6mo", "1 ano": "1y", "2 anos": "2y"}
-            intervalo_candlestick = st.selectbox("Históricos de preços", list(opcoes_candlestick), index=1)
-            ticker_acao = arquivo.stem.rsplit("_", 1)[0].upper()
-            with st.spinner(f"Baixando precos de {ticker_acao}..."):
-                precos = carregar_ohlc(ticker_acao, opcoes_candlestick[intervalo_candlestick])
-            if precos.empty:
-                st.warning(f"Nao foi possivel obter as cotacoes OHLC de {ticker_acao}.")
-            else:
-                preco_fechamento = float(precos["Close"].iloc[-1])
-                if preco_fechamento > valor_valuation:
-                    situacao = "Sobrevalorizada"
-                    rotulo_percentual = "Sobrevalorização"
-                elif preco_fechamento < valor_valuation:
-                    situacao = "Subvalorizada"
-                    rotulo_percentual = "Subvalorização"
-                else:
-                    situacao = "Em linha com o valuation"
-                    rotulo_percentual = "Diferença para o valuation"
-                diferenca_percentual = abs(preco_fechamento / valor_valuation - 1) if valor_valuation else float("nan")
-                coluna_preco, coluna_valuation, coluna_situacao, coluna_percentual = st.columns(4)
-                coluna_preco.metric("Preço de fechamento", f"US$ {preco_fechamento:,.2f}")
-                coluna_valuation.metric("Valuation", f"US$ {valor_valuation:,.2f}")
-                coluna_situacao.metric("Situação", situacao)
-                coluna_percentual.metric(rotulo_percentual, f"{diferenca_percentual:.2%}" if pd.notna(diferenca_percentual) else "—")
-                st.plotly_chart(candlestick(precos, ticker_acao, valor_valuation, arquivo_valuation, cores), width="stretch")
-
-with abas[11]:
-    st.subheader("Tabela de DCF Valuation")
-    with st.spinner("Lendo valuations e preços de fechamento..."):
-        tabela_valuation = tabela_dcf_valuation(catalogo)
-    st.dataframe(
-        tabela_valuation.style.map(cor_variacao_valuation, subset=["Upside/Downside"]),
-        width="stretch",
-        hide_index=True,
-        column_config={
-            "Ticker": st.column_config.TextColumn("Ticker"),
-            "Preço de fechamento": st.column_config.NumberColumn("Preço de fechamento", format="US$ %.2f"),
-            "Valuation": st.column_config.NumberColumn("Valuation", format="US$ %.2f"),
-            "Upside/Downside": st.column_config.NumberColumn("Upside/Downside", format="%.2f%%"),
-            "Status": st.column_config.TextColumn("Status"),
-            "Fonte": st.column_config.TextColumn("Fonte"),
-        },
+def aplicar_estilo() -> None:
+    """Estilo escuro coeso para o painel, cards, abas e gráficos."""
+    st.html(
+        """
+        <style>
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 2.5rem;
+        }
+        [data-testid="stAppViewContainer"],
+        [data-testid="stHeader"] {
+            background-color: #0e1117;
+            color: #f0f3f6;
+        }
+        [data-testid="stSidebar"] {
+            background-color: #161b22;
+            border-right: 1px solid #30363d;
+        }
+        [data-testid="stMetric"] {
+            background-color: #161b22;
+        }
+        [data-testid="stMetricValue"] {
+            font-variant-numeric: tabular-nums;
+            font-size: 1.55rem;
+        }
+        [data-testid="stMetricDelta"] {
+            font-variant-numeric: tabular-nums;
+        }
+        div[data-baseweb="tab-list"] {
+            gap: 0.35rem;
+        }
+        button[data-baseweb="tab"] {
+            padding-left: 0.75rem;
+            padding-right: 0.75rem;
+        }
+        </style>
+        """
     )
 
-with abas[1]:
-    bloco(df, cores, [(linhas, existentes("roe", "roic"), "ROE e ROIC"),
-                       (linhas, existentes("margem_liquida", "margem_bruta", "margem_operacional", "margem_ebitda"), "Margens"),
-                       (barras, existentes("ebitda"), "EBITDA"),
-                       (linhas, existentes("reinvestment_rate"), "Taxa de reinvestimento")])
-with abas[2]:
-    bloco(df, cores, [(barras, existentes("divida_bruta", "caixa", "divida_liquida"), "Dívida bruta, caixa e dívida líquida"),
-                       (linhas, existentes("dl_ebitda", "dl_pl"), "Alavancagem")])
-with abas[3]:
-    bloco(df, cores, [(barras, existentes("fco", "fci", "fcf"), "Fluxos de caixa (FCO, FCI, FCF)"),
-                       (barras, existentes("free_cash_flow", "adjusted_free_cash_flow", "sbc"), "Free cash flow e SBC"),
-                       (linhas_com_referencia_zero, existentes("free_cash_flow_yield"), "Free cash flow yield"),
-                       (barras, existentes("capex", "net_capex", "rd", "adj_net_capex"), "Capex e P&D"),
-                       (barras, existentes("fcfe", "fcff"), "FCFE e FCFF"),
-                       (barras, existentes("working_capital"), "Capital de giro"),
-                       (linhas, existentes("dso", "dio", "dpo"), "Prazos operacionais (DSO, DIO, DPO)")])
-with abas[4]:
-    bloco(df, cores, [(barras, existentes("buyback"), "Recompra de ações"),
-                       (linhas, existentes("dpa"), "Dividendos por ação"),
-                       (linhas, existentes("payout"), "Payout")])
-with abas[5]:
-    bloco(df, cores, [
-        (linhas, existentes("cfo_ll", "fcf_ll"), "Qualidade dos lucros"),
-        (linhas, existentes("cfo_ebitda", "capex_depreciacao"), "Conversão de caixa e reinvestimento"),
-        (linhas, existentes("accrual_ratio", "recebiveis_receita"), "Accruals e recebíveis"),
-    ])
-    if "dso" in disponiveis:
-        sufixo_demonstrativo = tipo.removeprefix("indicators_")
-        arquivo_demonstrativo = arquivo.with_name(f"{arquivo.stem.removesuffix('_indicators')}_{sufixo_demonstrativo}.xlsx")
-        if arquivo_demonstrativo.is_file():
-            receita = carregar_receita(
-                str(arquivo_demonstrativo), tipo, arquivo_demonstrativo.stat().st_mtime
+
+def _formatar_delta(delta: float, tipo: str) -> str:
+    sinal = "+" if delta > 0 else ""
+    return f"{sinal}{fmt(delta, tipo)}"
+
+
+def render_cabecalho(
+    titulo_empresa: str,
+    ticker: str,
+    setor: str,
+    tipo: str,
+    df: pd.DataFrame,
+    arquivo: Path,
+) -> None:
+    periodicidade = "Anual (10-K)" if tipo == "indicators_10k" else "Trimestral (10-Q)"
+    st.markdown(f"## {titulo_empresa}")
+    st.markdown(
+        f":blue-badge[{ticker}] :gray-badge[{nome_setor(setor)}] :violet-badge[{periodicidade}]"
+    )
+    st.caption(
+        f"{len(df)} períodos ({df['periodo'].iloc[0]} a {df['periodo'].iloc[-1]}) · "
+        f"valores monetários em US$ bilhões · arquivo `{arquivo.name}`"
+    )
+
+
+def render_kpis(df: pd.DataFrame, disponiveis: list[str]) -> None:
+    destaques = [
+        c for c in ("pl", "pvp", "ev_ebitda", "roe", "roic", "margem_liquida", "dl_ebitda", "payout")
+        if c in disponiveis
+    ]
+    if not destaques:
+        return
+    periodo_atual = df["periodo"].iloc[-1]
+    periodo_anterior = df["periodo"].iloc[-2] if len(df) > 1 else None
+    st.subheader(f"Destaques · {periodo_atual}")
+    for faixa in (destaques[:4], destaques[4:]):
+        if not faixa:
+            continue
+        for coluna_st, coluna in zip(st.columns(len(faixa)), faixa):
+            metrica, valores = METRICAS[coluna], escala(df, coluna)
+            atual = valores.iloc[-1]
+            anterior = valores.iloc[-2] if len(valores) > 1 else None
+            delta = None if anterior is None or pd.isna(atual) or pd.isna(anterior) else float(atual - anterior)
+            serie_spark = valores.dropna().tolist()
+            coluna_st.metric(
+                label=metrica.label,
+                value=fmt(atual, metrica.tipo),
+                delta=None if delta is None else _formatar_delta(delta, metrica.tipo),
+                delta_color=metrica.delta_color,
+                delta_description=f"vs {periodo_anterior}" if delta is not None and periodo_anterior else None,
+                help=metrica.ajuda or None,
+                border=True,
+                chart_data=serie_spark if len(serie_spark) >= 2 else None,
+                chart_type="line",
             )
-            grafico_receita_dso = receita_dso(df, receita, cores)
-            if grafico_receita_dso is not None:
-                st.plotly_chart(grafico_receita_dso, width="stretch")
-            else:
-                st.info("Não há períodos em comum entre Receita e DSO.")
+
+
+def render_aba_sobre(titulo_empresa: str, ticker_arquivo: str, setor: str, empresa: str) -> None:
+    with st.container(border=True):
+        st.subheader(f"{titulo_empresa} ({ticker_arquivo.upper()})")
+        st.write(
+            SOBRE_EMPRESA.get(
+                ticker_arquivo.lower(),
+                "Ainda não há texto para esta empresa. Inclua-o em `SOBRE_EMPRESA`, no início do app.",
+            )
+        )
+    # Grafo de receita: <raiz>/<setor>/<empresa>/<ticker>_grafo_receita_<periodo>.html (o mais recente).
+    pasta_grafo = Path(RAIZ_GRAFO_RECEITA) / setor / empresa
+    grafos = sorted(
+        pasta_grafo.glob(f"{ticker_arquivo.lower()}_grafo_receita_*.html"),
+        key=lambda p: p.stat().st_mtime,
+    )
+    if grafos:
+        st.subheader("Como a empresa gera receita")
+        st.caption(f"Grafo interativo: passe o mouse ou clique nos nós para ver o detalhe · `{grafos[-1].name}`")
+        try:
+            html_grafo = grafos[-1].read_text(encoding="utf-8")
+        except OSError:
+            st.warning(f"Não foi possível ler o arquivo do grafo de receita (`{grafos[-1].name}`).")
         else:
-            st.info("O demonstrativo de resultados necessário para comparar Receita e DSO não foi encontrado.")
-with abas[6]:
-    escolhidos = st.multiselect("Indicadores (combine somente indicadores da mesma unidade)", options=disponiveis, default=disponiveis[:1], format_func=lambda c: f"{METRICAS[c].label} ({METRICAS[c].unidade})")
+            components.html(html_grafo, height=ALTURA_GRAFO_RECEITA, scrolling=True)
+
+
+def render_aba_lpa_projecao(ticker_arquivo: str, setor: str, cores: dict) -> None:
+    arquivo_projecoes = Path(RAIZ_PROJECOES) / f"projecoes_{setor}.xlsx"
+    projecoes = (
+        carregar_projecoes(str(arquivo_projecoes), ticker_arquivo, _mtime_seguro(arquivo_projecoes))
+        if arquivo_projecoes.is_file() else None
+    )
+    if projecoes is None or projecoes.empty:
+        st.info(f"Não há projeções de LPA para {ticker_arquivo.upper()} em `{arquivo_projecoes}`.")
+        return
+
+    ultimo = projecoes.iloc[-1]
+    acima = int((projecoes["resultado"] == "Acima").sum())
+    abaixo = int((projecoes["resultado"] == "Abaixo").sum())
+    em_linha = len(projecoes) - acima - abaixo
+
+    col_lpa, col_proj, col_batidas, col_mediana = st.columns(4)
+    col_lpa.metric(
+        f"LPA divulgado · {ultimo['periodo']}",
+        f"US$ {ultimo['lpa']:,.2f}",
+        f"{ultimo['surpresa']:+,.2f} vs projeção",
+        border=True,
+    )
+    col_proj.metric(
+        f"Projeção do mercado · {ultimo['periodo']}",
+        f"US$ {ultimo['projecao']:,.2f}",
+        border=True,
+    )
+    col_batidas.metric(
+        "Trimestres acima da projeção",
+        f"{acima} de {len(projecoes)}",
+        delta=f"{acima / len(projecoes):.0%} de acertos",
+        delta_color="off",
+        help=f"{abaixo} abaixo e {em_linha} em linha.",
+        border=True,
+    )
+    mediana = projecoes["surpresa_pct"].median()
+    col_mediana.metric(
+        "Surpresa mediana",
+        f"{mediana:+.1f}%" if pd.notna(mediana) else "—",
+        help="Mediana da surpresa percentual; menos sensível a trimestres "
+             "com projeção próxima de zero do que a média.",
+        border=True,
+    )
+
+    with st.container(border=True):
+        exibir_grafico(grafico_lpa_projecao(projecoes, ticker_arquivo.upper(), cores), key="lpa_projecao")
+    with st.container(border=True):
+        exibir_grafico(grafico_surpresa_lpa(projecoes, cores), key="lpa_surpresa")
+    st.caption(
+        "Exercício = mês de encerramento do trimestre fiscal. Barras azuis: LPA acima da projeção; "
+        "vermelhas: abaixo; cinza: em linha (diferença de até meio centavo). "
+        f"Fonte: `{arquivo_projecoes.name}`, aba `{ticker_arquivo}`."
+    )
+
+    with st.expander("Tabela de divulgações e surpresas"):
+        st.dataframe(
+            projecoes[["divulgacao", "periodo", "lpa", "projecao", "surpresa", "surpresa_pct", "resultado"]].iloc[::-1],
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "divulgacao": st.column_config.DateColumn("Divulgação", format="DD/MM/YYYY"),
+                "periodo": st.column_config.TextColumn("Exercício"),
+                "lpa": st.column_config.NumberColumn("LPA (US$)", format="%.3f"),
+                "projecao": st.column_config.NumberColumn("Projeção (US$)", format="%.3f"),
+                "surpresa": st.column_config.NumberColumn("Surpresa (US$)", format="%+.3f"),
+                "surpresa_pct": st.column_config.NumberColumn("Surpresa (%)", format="%+.1f%%"),
+                "resultado": st.column_config.TextColumn("Resultado"),
+            },
+        )
+
+
+def render_aba_explorar(df: pd.DataFrame, disponiveis: list[str], cores: dict) -> None:
+    if not disponiveis:
+        st.info("Nenhum indicador disponível para exploração.")
+        return
+
+    unidades_disponiveis = list(dict.fromkeys(METRICAS[c].unidade for c in disponiveis))
+    with st.container(border=True):
+        col_unidade, col_forma, col_zero = st.columns([3, 1.5, 1.5])
+        unidade_filtro = col_unidade.pills(
+            "Filtrar por unidade",
+            options=["Todas", *unidades_disponiveis],
+            default="Todas",
+            selection_mode="single",
+            key="explorar_unidade",
+        ) or "Todas"
+        forma = col_forma.segmented_control(
+            "Tipo de gráfico",
+            options=["Linha", "Barra"],
+            default="Linha",
+            selection_mode="single",
+            key="explorar_forma",
+        ) or "Linha"
+        ref_zero = col_zero.toggle("Destacar linha zero", value=False, key="explorar_zero")
+
+        opcoes_filtradas = (
+            disponiveis if unidade_filtro == "Todas"
+            else [c for c in disponiveis if METRICAS[c].unidade == unidade_filtro]
+        )
+        escolhidos = st.multiselect(
+            "Indicadores (combine somente indicadores da mesma unidade)",
+            options=opcoes_filtradas,
+            default=opcoes_filtradas[:1],
+            max_selections=len(cores["serie"]),
+            format_func=lambda c: f"{METRICAS[c].label} ({METRICAS[c].unidade})",
+            key=f"explorar_indicadores_{unidade_filtro}",
+        )
+
     unidades = {METRICAS[c].unidade for c in escolhidos}
     if not escolhidos:
         st.info("Escolha ao menos um indicador.")
     elif len(unidades) > 1:
-        st.warning(f"Unidades diferentes selecionadas ({', '.join(sorted(unidades))}). Escolha indicadores da mesma unidade.")
+        st.warning(
+            f"Unidades diferentes selecionadas ({', '.join(sorted(unidades))}). "
+            "Use o filtro de unidade acima para combinar indicadores compatíveis."
+        )
     else:
-        forma = st.radio("Forma", ["Linha", "Barra"], horizontal=True, label_visibility="collapsed")
-        st.plotly_chart((linhas if forma == "Linha" else barras)(df, escolhidos[:8], " · ".join(METRICAS[c].label for c in escolhidos[:8]), cores), width="stretch")
-with abas[7]:
+        titulo = " · ".join(METRICAS[c].label for c in escolhidos)
+        fig = (linhas if forma == "Linha" else barras)(df, escolhidos, titulo, cores)
+        if ref_zero:
+            fig.add_hline(y=0, line={"color": cores["negativo"], "width": 1.5, "dash": "dot"})
+        with st.container(border=True):
+            exibir_grafico(fig, key="explorar_grafico")
+
+
+def render_aba_dados(df: pd.DataFrame, disponiveis: list[str], arquivo: Path, tipo: str) -> None:
     tabela = pd.DataFrame({"Período": df["periodo"]})
     for coluna in disponiveis:
         tabela[f"{METRICAS[coluna].label} ({METRICAS[coluna].unidade})"] = escala(df, coluna).round(2)
-    st.dataframe(tabela.set_index("Período").T, width="stretch")
-    st.download_button("Baixar CSV filtrado", df.drop(columns=["_data"], errors="ignore").to_csv(index=False).encode("utf-8"), file_name=f"{arquivo.stem}_{tipo}.csv", mime="text/csv")
-with abas[8]:
-    st.caption(f"Compara as empresas pela aba **{tipo}**. {titulo_empresa} aparece destacado em azul nos gráficos.")
-    col_setores, col_periodo = st.columns([3, 2])
-    setores_sel = col_setores.multiselect("Setores", sorted(catalogo), default=sorted(catalogo), format_func=nome_setor)
-    modo = col_periodo.radio("Período de comparação", ["Último de cada empresa", "Um período específico"])
-    periodo_ranking = None
-    if modo == "Um período específico":
-        opcoes = periodos_do_catalogo(catalogo, tipo, setores_sel)
-        if opcoes:
-            periodo_ranking = col_periodo.selectbox("Período", opcoes)
+
+    col_busca, col_orient = st.columns([2, 1.5])
+    busca = col_busca.text_input(
+        "Filtrar indicador",
+        placeholder="Ex.: Margem, ROE, Dívida, FCF...",
+        key="dados_busca",
+    ).strip().lower()
+    orientacao = col_orient.segmented_control(
+        "Orientação",
+        options=["Indicadores nas linhas", "Períodos nas linhas"],
+        default="Indicadores nas linhas",
+        selection_mode="single",
+        key="dados_orientacao",
+    ) or "Indicadores nas linhas"
+
+    if orientacao == "Indicadores nas linhas":
+        exibicao = tabela.set_index("Período").T
+        if busca:
+            exibicao = exibicao[exibicao.index.str.lower().str.contains(busca, regex=False)]
+        st.dataframe(exibicao, width="stretch")
+        csv_exibido = exibicao.to_csv().encode("utf-8")
+    else:
+        colunas_visiveis = ["Período"] + [
+            c for c in tabela.columns[1:] if not busca or busca in c.lower()
+        ]
+        exibicao = tabela[colunas_visiveis]
+        st.dataframe(exibicao, width="stretch", hide_index=True)
+        csv_exibido = exibicao.to_csv(index=False).encode("utf-8")
+
+    col_dl1, col_dl2, _ = st.columns([1.4, 1.4, 3])
+    col_dl1.download_button(
+        "Baixar tabela exibida (CSV)",
+        csv_exibido,
+        file_name=f"{arquivo.stem}_{tipo}_formatado.csv",
+        mime="text/csv",
+        width="stretch",
+    )
+    col_dl2.download_button(
+        "Baixar dados brutos filtrados (CSV)",
+        df.drop(columns=["_data"], errors="ignore").to_csv(index=False).encode("utf-8"),
+        file_name=f"{arquivo.stem}_{tipo}.csv",
+        mime="text/csv",
+        width="stretch",
+    )
+
+
+def render_fundamentalista(
+    df: pd.DataFrame,
+    disponiveis: list[str],
+    titulo_empresa: str,
+    ticker_arquivo: str,
+    setor: str,
+    empresa: str,
+    tipo: str,
+    arquivo: Path,
+    aviso_lpa: str | None,
+    cores: dict,
+) -> None:
+    def existentes(*colunas: str) -> list[str]:
+        return [coluna for coluna in colunas if coluna in disponiveis]
+
+    render_cabecalho(titulo_empresa, ticker_arquivo.upper(), setor, tipo, df, arquivo)
+    render_kpis(df, disponiveis)
+    st.divider()
+
+    (
+        aba_sobre,
+        aba_multiplos,
+        aba_rentabilidade,
+        aba_endividamento,
+        aba_caixa,
+        aba_proventos,
+        aba_qualidade,
+        aba_lpa_proj,
+        aba_explorar,
+        aba_dados,
+    ) = st.tabs(
+        [
+            "Sobre",
+            "Múltiplos",
+            "Rentabilidade",
+            "Endividamento",
+            "Fluxo de caixa",
+            "Proventos",
+            "Qualidade & fraude",
+            "LPA vs projeção",
+            "Explorar",
+            "Dados",
+        ],
+        key="tabs_fundamentalista",
+        on_change="rerun",
+    )
+
+    with aba_sobre:
+        if aba_sobre.open:
+            render_aba_sobre(titulo_empresa, ticker_arquivo, setor, empresa)
+
+    with aba_multiplos:
+        if aba_multiplos.open:
+            bloco(
+                df,
+                cores,
+                [
+                    (linhas, existentes("pl_damodaran", "pl", "pvp", "ev_ebitda"), "Múltiplos de mercado"),
+                    (linhas, existentes("lp"), "Earnings yield (L/P)"),
+                    (barras, existentes("valor_mercado"), "Valor de mercado"),
+                    (barras, existentes("lpa"), "LPA (ajustado por desdobramentos)"),
+                ],
+                prefixo_chave="mult_",
+            )
+            if aviso_lpa:
+                st.caption(aviso_lpa)
+
+    with aba_rentabilidade:
+        if aba_rentabilidade.open:
+            bloco(
+                df,
+                cores,
+                [
+                    (linhas, existentes("roe", "roic"), "ROE e ROIC"),
+                    (linhas, existentes("margem_liquida", "margem_bruta", "margem_operacional", "margem_ebitda"), "Margens"),
+                    (barras, existentes("ebitda"), "EBITDA"),
+                    (linhas, existentes("reinvestment_rate"), "Taxa de reinvestimento"),
+                ],
+                prefixo_chave="rent_",
+            )
+
+    with aba_endividamento:
+        if aba_endividamento.open:
+            bloco(
+                df,
+                cores,
+                [
+                    (barras, existentes("divida_bruta", "caixa", "divida_liquida"), "Dívida bruta, caixa e dívida líquida"),
+                    (linhas, existentes("dl_ebitda", "dl_pl"), "Alavancagem"),
+                ],
+                prefixo_chave="endiv_",
+            )
+
+    with aba_caixa:
+        if aba_caixa.open:
+            bloco(
+                df,
+                cores,
+                [
+                    (barras, existentes("fco", "fci", "fcf"), "Fluxos de caixa (FCO, FCI, FCF)"),
+                    (barras, existentes("free_cash_flow", "adjusted_free_cash_flow", "sbc"), "Free cash flow e SBC"),
+                    (linhas_com_referencia_zero, existentes("free_cash_flow_yield"), "Free cash flow yield"),
+                    (barras, existentes("capex", "net_capex", "rd", "adj_net_capex"), "Capex e P&D"),
+                    (barras, existentes("fcfe", "fcff"), "FCFE e FCFF"),
+                    (barras, existentes("working_capital"), "Capital de giro"),
+                    (linhas, existentes("dso", "dio", "dpo"), "Prazos operacionais (DSO, DIO, DPO)"),
+                ],
+                prefixo_chave="caixa_",
+            )
+
+    with aba_proventos:
+        if aba_proventos.open:
+            bloco(
+                df,
+                cores,
+                [
+                    (barras, existentes("buyback"), "Recompra de ações"),
+                    (linhas, existentes("dpa"), "Dividendos por ação"),
+                    (linhas, existentes("payout"), "Payout"),
+                ],
+                prefixo_chave="prov_",
+            )
+
+    with aba_qualidade:
+        if aba_qualidade.open:
+            bloco(
+                df,
+                cores,
+                [
+                    (linhas, existentes("cfo_ll", "fcf_ll"), "Qualidade dos lucros"),
+                    (linhas, existentes("cfo_ebitda", "capex_depreciacao"), "Conversão de caixa e reinvestimento"),
+                    (linhas, existentes("accrual_ratio", "recebiveis_receita"), "Accruals e recebíveis"),
+                ],
+                prefixo_chave="qual_",
+            )
+            if "dso" in disponiveis:
+                arquivo_demonstrativo = arquivo_demonstrativo_de(arquivo, tipo)
+                if arquivo_demonstrativo.is_file():
+                    receita = carregar_receita(
+                        str(arquivo_demonstrativo), tipo, _mtime_seguro(arquivo_demonstrativo)
+                    )
+                    grafico_receita_dso = receita_dso(df, receita, cores)
+                    if grafico_receita_dso is not None:
+                        with st.container(border=True):
+                            exibir_grafico(grafico_receita_dso, key="qual_receita_dso")
+                    else:
+                        st.info("Não há períodos em comum entre Receita e DSO.")
+                else:
+                    st.info("O demonstrativo de resultados necessário para comparar Receita e DSO não foi encontrado.")
+
+    with aba_lpa_proj:
+        if aba_lpa_proj.open:
+            render_aba_lpa_projecao(ticker_arquivo, setor, cores)
+
+    with aba_explorar:
+        if aba_explorar.open:
+            render_aba_explorar(df, disponiveis, cores)
+
+    with aba_dados:
+        if aba_dados.open:
+            render_aba_dados(df, disponiveis, arquivo, tipo)
+
+
+def render_dcf(
+    catalogo: dict,
+    titulo_empresa: str,
+    ticker_arquivo: str,
+    setor: str,
+    empresa: str,
+    cores: dict,
+) -> None:
+    ticker_upper = ticker_arquivo.upper()
+    st.markdown("## Valuation (DCF)")
+    st.caption(f"Empresa selecionada: **{titulo_empresa} ({ticker_upper})** · {nome_setor(setor)}")
+
+    aba_empresa, aba_painel = st.tabs(
+        ["Empresa selecionada", "Painel geral (DCF)"],
+        key="tabs_dcf",
+        on_change="rerun",
+    )
+
+    with aba_empresa:
+        if aba_empresa.open:
+            arquivo_valuation = arquivo_valuation_mais_recente(setor, empresa)
+            if arquivo_valuation is None:
+                st.info("Não há arquivo de valuation para esta empresa no diretório de valuations.")
+            else:
+                with st.spinner("Lendo o valuation mais recente..."):
+                    resultado_val = carregar_valuation(str(arquivo_valuation), _mtime_seguro(arquivo_valuation))
+                if resultado_val is None:
+                    st.warning(f"Não foi possível obter o valuation por ação de `{arquivo_valuation.name}`.")
+                else:
+                    opcoes_candlestick = {"6 meses": "6mo", "1 ano": "1y", "2 anos": "2y"}
+                    intervalo_candlestick = st.segmented_control(
+                        "Histórico de preços",
+                        options=list(opcoes_candlestick),
+                        default="1 ano",
+                        selection_mode="single",
+                        key="dcf_intervalo_candlestick",
+                    ) or "1 ano"
+                    with st.spinner(f"Baixando preços de {ticker_upper}..."):
+                        precos = carregar_ohlc(ticker_upper, opcoes_candlestick[intervalo_candlestick])
+                    if precos.empty:
+                        st.warning(f"Não foi possível obter as cotações OHLC de {ticker_upper}.")
+                    else:
+                        preco_fechamento = float(precos["Close"].iloc[-1])
+                        upside_downside, situacao = classificar_valuation(preco_fechamento, resultado_val.valor)
+                        col_preco, col_val, col_upside, col_sit = st.columns(4)
+                        col_preco.metric("Preço de fechamento", f"US$ {preco_fechamento:,.2f}", border=True)
+                        col_val.metric("Valuation DCF", f"US$ {resultado_val.valor:,.2f}", border=True)
+                        col_upside.metric(
+                            "Upside / Downside",
+                            f"{upside_downside:+.2f}%" if pd.notna(upside_downside) else "—",
+                            delta=f"US$ {resultado_val.valor - preco_fechamento:+,.2f} por ação",
+                            delta_color="normal",
+                            border=True,
+                        )
+                        col_sit.metric("Situação", situacao, border=True)
+
+                        with st.container(border=True):
+                            exibir_grafico(
+                                candlestick(precos, ticker_upper, resultado_val.valor, cores),
+                                key="dcf_candlestick",
+                            )
+                        st.caption(
+                            f"Valuation obtido de `{arquivo_valuation.name}`, na aba `{resultado_val.aba_origem}`. "
+                            "Upside/Downside = (Valuation ÷ Preço de fechamento − 1)."
+                        )
+
+    with aba_painel:
+        if aba_painel.open:
+            with st.spinner("Lendo valuations e preços de fechamento..."):
+                tabela_valuation = tabela_dcf_valuation(catalogo)
+            if tabela_valuation.empty:
+                st.info("Nenhuma empresa encontrada no catálogo.")
+                return
+
+            com_dcf = tabela_valuation.dropna(subset=["Valuation"])
+            subvalorizadas = int((tabela_valuation["Status"] == "Subvalorizada").sum())
+            sobrevalorizadas = int((tabela_valuation["Status"] == "Sobrevalorizada").sum())
+            melhor_upside = com_dcf.sort_values("Upside/Downside", ascending=False).iloc[0] if not com_dcf.empty and com_dcf["Upside/Downside"].notna().any() else None
+
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Empresas com DCF", f"{len(com_dcf)} de {len(tabela_valuation)}", border=True)
+            c2.metric("Subvalorizadas", str(subvalorizadas), border=True)
+            c3.metric("Sobrevalorizadas", str(sobrevalorizadas), border=True)
+            if melhor_upside is not None:
+                c4.metric(
+                    "Maior upside",
+                    f"{melhor_upside['Ticker']} ({melhor_upside['Upside/Downside']:+.1f}%)",
+                    delta=f"DCF US$ {melhor_upside['Valuation']:,.2f}",
+                    delta_color="off",
+                    border=True,
+                )
+            else:
+                c4.metric("Maior upside", "—", border=True)
+
+            with st.container(border=True):
+                col_f_setor, col_f_status = st.columns([2, 2])
+                setores_opcoes = sorted(tabela_valuation["Setor"].unique())
+                setores_dcf = col_f_setor.multiselect(
+                    "Setores",
+                    options=setores_opcoes,
+                    default=setores_opcoes,
+                    key="dcf_filtro_setores",
+                )
+                status_filtro = col_f_status.pills(
+                    "Situação",
+                    options=["Todas", "Subvalorizada", "Sobrevalorizada", "Sem DCF"],
+                    default="Todas",
+                    selection_mode="single",
+                    key="dcf_filtro_status",
+                ) or "Todas"
+
+            filtrada = tabela_valuation[tabela_valuation["Setor"].isin(setores_dcf)].copy()
+            if status_filtro == "Sem DCF":
+                filtrada = filtrada[filtrada["Status"] == "—"]
+            elif status_filtro != "Todas":
+                filtrada = filtrada[filtrada["Status"] == status_filtro]
+            filtrada = filtrada.sort_values("Upside/Downside", ascending=False, na_position="last")
+
+            fig_upside = grafico_upside_dcf(filtrada, cores, ticker_upper)
+            if fig_upside is not None:
+                with st.container(border=True):
+                    exibir_grafico(fig_upside, key="dcf_barras_upside")
+
+            st.dataframe(
+                filtrada.style.map(lambda v: cor_variacao_valuation(v, cores), subset=["Upside/Downside"]),
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Empresa": st.column_config.TextColumn("Empresa"),
+                    "Setor": st.column_config.TextColumn("Setor"),
+                    "Ticker": st.column_config.TextColumn("Ticker"),
+                    "Preço de fechamento": st.column_config.NumberColumn("Preço de fechamento", format="US$ %.2f"),
+                    "Valuation": st.column_config.NumberColumn("Valuation DCF", format="US$ %.2f"),
+                    "Upside/Downside": st.column_config.NumberColumn("Upside/Downside", format="%+.2f%%"),
+                    "Status": st.column_config.TextColumn("Status"),
+                    "Fonte": st.column_config.TextColumn("Fonte"),
+                },
+            )
+            st.download_button(
+                "Baixar tabela DCF (CSV)",
+                filtrada.to_csv(index=False).encode("utf-8"),
+                file_name="dcf_valuation_eua.csv",
+                mime="text/csv",
+            )
+
+
+def render_comparacao_setorial(
+    catalogo: dict,
+    tipo: str,
+    titulo_empresa: str,
+    cores: dict,
+) -> None:
+    periodicidade = "Anual (10-K)" if tipo == "indicators_10k" else "Trimestral (10-Q)"
+    st.markdown("## Comparação setorial de múltiplos")
+    st.caption(
+        f"Periodicidade: **{periodicidade}** (`{tipo}`). "
+        f"**{titulo_empresa}** aparece destacada em azul nos gráficos."
+    )
+
+    with st.container(border=True):
+        col_setores, col_periodo = st.columns([3, 2])
+        setores_sel = col_setores.multiselect(
+            "Setores",
+            sorted(catalogo),
+            default=sorted(catalogo),
+            format_func=nome_setor,
+            key="comp_setores",
+        )
+        modo = col_periodo.segmented_control(
+            "Período de comparação",
+            options=["Último de cada empresa", "Período específico"],
+            default="Último de cada empresa",
+            selection_mode="single",
+            key="comp_modo",
+        ) or "Último de cada empresa"
+        periodo_ranking = None
+        if modo == "Período específico":
+            opcoes = periodos_do_catalogo(catalogo, tipo, setores_sel)
+            if opcoes:
+                periodo_ranking = col_periodo.selectbox("Período", opcoes, key="comp_periodo_especifico")
+
+        categoria = st.pills(
+            "Categoria de indicadores",
+            options=list(CATEGORIAS_RANKING),
+            default="Todos",
+            selection_mode="single",
+            key="comp_categoria",
+        ) or "Todos"
+
     dados = comparativo(catalogo, tipo, setores_sel, periodo_ranking)
     if dados.empty:
         st.info("Selecione ao menos um setor com empresas no período escolhido.")
-    else:
-        if periodo_ranking is None and dados["Período"].nunique() > 1:
-            st.warning("As empresas têm últimos períodos diferentes. Para comparar a mesma data, escolha um período específico.")
-        for inicio in range(0, len(RANKING), 2):
-            for coluna_st, coluna in zip(st.columns(2), list(RANKING)[inicio:inicio + 2]):
-                with coluna_st:
-                    st.plotly_chart(ranking_barras(dados, coluna, cores, titulo_empresa), width="stretch", key=f"rank_{coluna}")
-        st.subheader("Tabela comparativa")
-        st.dataframe(dados.round(2), width="stretch", hide_index=True, column_config={c: st.column_config.NumberColumn(f"{METRICAS[c].label} ({METRICAS[c].unidade})", format="%.2f") for c in RANKING})
+        return
 
-with abas[9]:
+    if periodo_ranking is None and dados["Período"].nunique() > 1:
+        st.warning(
+            "As empresas têm últimos períodos diferentes. Para comparar a mesma data, "
+            "escolha **Período específico** acima."
+        )
+
+    colunas_ranking = CATEGORIAS_RANKING[categoria]
+    for inicio in range(0, len(colunas_ranking), 2):
+        par = colunas_ranking[inicio:inicio + 2]
+        colunas_st = st.columns(2) if len(par) == 2 else [st.container()]
+        for coluna_st, coluna in zip(colunas_st, par):
+            with coluna_st:
+                with st.container(border=True):
+                    exibir_grafico(ranking_barras(dados, coluna, cores, titulo_empresa), key=f"rank_{coluna}")
+
+    st.subheader("Tabela comparativa")
+    st.dataframe(
+        dados.round(2),
+        width="stretch",
+        hide_index=True,
+        column_config={
+            c: st.column_config.NumberColumn(f"{METRICAS[c].label} ({METRICAS[c].unidade})", format="%.2f")
+            for c in RANKING
+        },
+    )
+    st.download_button(
+        "Baixar tabela comparativa (CSV)",
+        dados.round(2).to_csv(index=False).encode("utf-8"),
+        file_name=f"comparativo_{tipo}.csv",
+        mime="text/csv",
+    )
+
+
+def _alternar_tickers_mercado(tickers_grupo: list[str]) -> None:
+    """Adiciona os tickers do grupo à seleção de Mercado & risco (ou remove se todos já estiverem)."""
+    atuais = list(dict.fromkeys(
+        str(t).strip().upper() for t in st.session_state.get("indicadores_gerais_acoes", []) if str(t).strip()
+    ))
+    conjunto_atual = set(atuais)
+    if set(tickers_grupo).issubset(conjunto_atual):
+        remover = set(tickers_grupo)
+        st.session_state["indicadores_gerais_acoes"] = [t for t in atuais if t not in remover]
+    else:
+        st.session_state["indicadores_gerais_acoes"] = list(dict.fromkeys([*atuais, *tickers_grupo]))
+
+
+def _definir_tickers_mercado(tickers_novos: list[str]) -> None:
+    st.session_state["indicadores_gerais_acoes"] = list(dict.fromkeys(tickers_novos))
+
+
+def render_mercado_risco(catalogo: dict, ticker_atual: str, cores: dict) -> None:
+    st.markdown("## Mercado & risco")
+    st.caption("Análise de preços, bandas de Bollinger, retornos, volatilidade, risco e correlação via Yahoo Finance.")
+
     acoes = {
-        Path(caminho_empresa).stem.removesuffix("_indicators").upper(): nome_empresa(nome_empresa_pasta)
+        ticker_do_arquivo(caminho_empresa).upper(): nome_empresa(nome_empresa_pasta)
         for empresas in catalogo.values()
         for nome_empresa_pasta, caminho_empresa in empresas.items()
     }
-    ticker_atual = arquivo.stem.removesuffix("_indicators").upper()
-    tickers = st.multiselect(
-        "Ações", options=sorted(acoes), default=[ticker_atual], max_selections=len(cores["serie"]),
-        format_func=lambda ticker: (f"{ticker} - {acoes[ticker]}" if ticker in acoes
-                                    else f"{str(ticker).upper()} (ticker manual)"),
-        accept_new_options=True, placeholder="Selecione ou digite um ticker (ex.: MSFT)",
-        key="indicadores_gerais_acoes",
-    )
-    tickers = list(dict.fromkeys(str(ticker).strip().upper() for ticker in tickers if str(ticker).strip()))
+    tickers_por_setor = {
+        setor: sorted(ticker_do_arquivo(caminho_empresa).upper() for caminho_empresa in empresas.values())
+        for setor, empresas in sorted(catalogo.items())
+    }
     periodos_mercado = {"2 anos": "2y", "5 anos": "5y", "10 anos": "10y"}
-    periodo_mercado = st.selectbox("Histórico de preços", list(periodos_mercado), index=0,
-                                  key="indicadores_gerais_periodo")
+
+    if "indicadores_gerais_acoes" not in st.session_state:
+        st.session_state["indicadores_gerais_acoes"] = [ticker_atual]
+    selecionados_estado = [
+        str(t).strip().upper() for t in st.session_state["indicadores_gerais_acoes"] if str(t).strip()
+    ]
+    opcoes_acoes = sorted(set(acoes) | set(selecionados_estado))
+
+    with st.container(border=True):
+        col_acoes, col_hist = st.columns([3, 1.5])
+        tickers = col_acoes.multiselect(
+            "Ações (selecione abaixo, clique em um setor ou digite tickers externos)",
+            options=opcoes_acoes,
+            format_func=lambda ticker: (
+                f"{ticker} — {acoes[ticker]}" if ticker in acoes else f"{str(ticker).upper()} (ticker manual)"
+            ),
+            accept_new_options=True,
+            placeholder="Selecione ou digite um ticker (ex.: MSFT)",
+            key="indicadores_gerais_acoes",
+        )
+        periodo_mercado = col_hist.segmented_control(
+            "Histórico de preços",
+            options=list(periodos_mercado),
+            default="2 anos",
+            selection_mode="single",
+            key="indicadores_gerais_periodo",
+        ) or "2 anos"
+
+        st.caption("Adicionar empresas por setor:")
+        conjunto_selecionado = {str(t).strip().upper() for t in tickers if str(t).strip()}
+        with st.container(horizontal=True, gap="small"):
+            for setor_chave, tickers_setor in tickers_por_setor.items():
+                todos_no_setor = bool(tickers_setor) and set(tickers_setor).issubset(conjunto_selecionado)
+                prefixo = "✓" if todos_no_setor else "+"
+                st.button(
+                    f"{prefixo} {nome_setor(setor_chave)} ({len(tickers_setor)})",
+                    key=f"mercado_setor_{setor_chave}",
+                    type="primary" if todos_no_setor else "secondary",
+                    on_click=_alternar_tickers_mercado,
+                    args=(tickers_setor,),
+                    help=(
+                        "Clique para remover os tickers deste setor"
+                        if todos_no_setor
+                        else f"Adicionar todos os {len(tickers_setor)} tickers de {nome_setor(setor_chave)}"
+                    ),
+                )
+            todos_tickers = sorted(acoes)
+            todos_selecionados = bool(todos_tickers) and set(todos_tickers).issubset(conjunto_selecionado)
+            st.button(
+                f"Todos ({len(todos_tickers)})",
+                key="mercado_setor_todos",
+                type="primary" if todos_selecionados else "secondary",
+                on_click=_definir_tickers_mercado,
+                args=(todos_tickers,),
+                help="Selecionar todas as empresas do catálogo",
+            )
+            st.button(
+                "Limpar",
+                key="mercado_setor_limpar",
+                on_click=_definir_tickers_mercado,
+                args=([],),
+                disabled=not conjunto_selecionado,
+                help="Limpar a seleção atual",
+            )
+
+    tickers = list(dict.fromkeys(str(ticker).strip().upper() for ticker in tickers if str(ticker).strip()))
     if not tickers:
         st.info("Escolha ao menos uma ação.")
-    else:
-        with st.spinner("Baixando precos das ações selecionadas..."):
-            precos_acoes = carregar_precos_fechamento(tuple(tickers), periodos_mercado[periodo_mercado])
-        if precos_acoes.empty:
-            st.warning("Nao foi possivel obter os precos das ações selecionadas.")
-        else:
-            st.caption(f"Candlesticks diários com bandas de Bollinger de 2 e 3 desvios-padrão "
-                       f"sobre a média móvel de {JANELA_BOLLINGER} pregões.")
+        return
+
+    periodo_yf = periodos_mercado[periodo_mercado]
+    with st.spinner("Baixando preços das ações selecionadas..."):
+        precos_acoes = carregar_precos_fechamento(tuple(tickers), periodo_yf)
+    if precos_acoes.empty:
+        st.warning("Não foi possível obter os preços das ações selecionadas.")
+        return
+
+    aba_bollinger, aba_retornos, aba_volatilidade, aba_risco = st.tabs(
+        [
+            "Preços & Bollinger",
+            "Retorno & momentum",
+            "Volatilidade & distribuição",
+            "Risco, retorno & correlação",
+        ],
+        key="tabs_mercado",
+        on_change="rerun",
+    )
+
+    with aba_bollinger:
+        if aba_bollinger.open:
+            st.caption(
+                f"Candlesticks diários com bandas de Bollinger de 2 e 3 desvios-padrão "
+                f"sobre a média móvel de {JANELA_BOLLINGER} pregões."
+            )
             for ticker_acao in tickers:
                 with st.spinner(f"Baixando cotações OHLC de {ticker_acao}..."):
-                    ohlc = carregar_ohlc(ticker_acao, periodos_mercado[periodo_mercado])
+                    ohlc = carregar_ohlc(ticker_acao, periodo_yf)
                 if ohlc.empty:
                     st.warning(f"Não foi possível obter as cotações OHLC de {ticker_acao}.")
                 else:
-                    st.plotly_chart(candlestick_bollinger(ohlc, ticker_acao, cores),
-                                    width="stretch", key=f"candlestick_bollinger_{ticker_acao}")
+                    with st.container(border=True):
+                        exibir_grafico(
+                            candlestick_bollinger(ohlc, ticker_acao, cores),
+                            key=f"candlestick_bollinger_{ticker_acao}",
+                        )
+
+    with aba_retornos:
+        if aba_retornos.open:
             retorno_acumulado = precos_acoes.apply(
                 lambda serie: serie / serie.dropna().iloc[0] - 1 if serie.notna().any() else serie
             ).dropna(how="all")
             grafico_retorno = linhas_mercado(retorno_acumulado, "Retorno acumulado", "%", cores, formato="pct")
-            grafico_retorno.add_hline(y=0, line={'color': cores["negativo"], 'width': 1.5})
-            st.plotly_chart(grafico_retorno, width="stretch")
+            grafico_retorno.add_hline(y=0, line={'color': cores["negativo"], 'width': 1.5, 'dash': "dot"})
+            with st.container(border=True):
+                exibir_grafico(grafico_retorno, key="mercado_retorno_acumulado")
+
             heatmap = heatmap_retornos_anuais(precos_acoes, cores)
             if heatmap is None:
                 st.info("O histórico selecionado não contém anos suficientes para calcular os retornos anuais.")
             else:
-                st.plotly_chart(heatmap, width="stretch")
+                with st.container(border=True):
+                    exibir_grafico(heatmap, key="mercado_heatmap_anual")
+
             momentum = (precos_acoes - precos_acoes.shift(252)).dropna(how="all")
             if momentum.empty:
-                st.info("O historico selecionado nao contem 252 pregoes para calcular o momentum de um ano.")
+                st.info("O histórico selecionado não contém 252 pregões para calcular o momentum de um ano.")
             else:
-                grafico_momentum = linhas_mercado(momentum, "Momentum - 1 ano (252 pregões)", "US$", cores)
-                grafico_momentum.add_hline(y=0, line={'color': cores["negativo"], 'width': 1.5})
-                st.plotly_chart(grafico_momentum, width="stretch")
+                grafico_momentum = linhas_mercado(momentum, "Momentum — 1 ano (252 pregões)", "US$", cores)
+                grafico_momentum.add_hline(y=0, line={'color': cores["negativo"], 'width': 1.5, 'dash': "dot"})
+                with st.container(border=True):
+                    exibir_grafico(grafico_momentum, key="mercado_momentum")
+
+    with aba_volatilidade:
+        if aba_volatilidade.open:
             retornos_log = np.log(precos_acoes / precos_acoes.shift(1))
             volatilidade = (retornos_log.rolling(252, min_periods=252).std() * (252 ** 0.5)).dropna(how="all")
-            if volatilidade.empty:
-                st.info("O historico selecionado nao contem 252 pregoes para calcular a volatilidade anualizada.")
-            else:
-                st.plotly_chart(
-                    linhas_mercado(volatilidade, "Volatilidade anualizada (252 pregões)", "%", cores, formato="pct"),
-                    width="stretch",
-                )
             volatilidade_movel = (retornos_log.rolling(60, min_periods=60).std() * (252 ** 0.5)).dropna(how="all")
-            if volatilidade_movel.empty:
-                st.info("O histórico selecionado não contém 60 pregões para calcular a volatilidade móvel.")
-            else:
-                st.plotly_chart(
-                    linhas_mercado(volatilidade_movel, "Volatilidade móvel (60 pregões)", "%", cores, formato="pct"),
-                    width="stretch",
+
+            col_v1, col_v2 = st.columns(2)
+            with col_v1:
+                if volatilidade.empty:
+                    st.info("O histórico selecionado não contém 252 pregões para calcular a volatilidade anualizada.")
+                else:
+                    with st.container(border=True):
+                        exibir_grafico(
+                            linhas_mercado(volatilidade, "Volatilidade anualizada (252 pregões)", "%", cores, formato="pct"),
+                            key="mercado_vol_252",
+                        )
+            with col_v2:
+                if volatilidade_movel.empty:
+                    st.info("O histórico selecionado não contém 60 pregões para calcular a volatilidade móvel.")
+                else:
+                    with st.container(border=True):
+                        exibir_grafico(
+                            linhas_mercado(volatilidade_movel, "Volatilidade móvel (60 pregões)", "%", cores, formato="pct"),
+                            key="mercado_vol_60",
+                        )
+
+            if len(precos_acoes.columns) > MAX_ATIVOS_HISTOGRAMA:
+                st.info(
+                    f"Os histogramas individuais suportam até {MAX_ATIVOS_HISTOGRAMA} ações simultâneas "
+                    f"({len(precos_acoes.columns)} selecionadas)."
                 )
-            st.plotly_chart(grafico_retornos_logaritmicos(precos_acoes), width="stretch")
-            st.subheader("Indicadores de risco e retorno")
+            else:
+                fig_hist = grafico_retornos_logaritmicos(precos_acoes, cores)
+                if fig_hist is None:
+                    st.info("Não há pregões em comum suficientes entre as ações selecionadas para gerar o histograma.")
+                else:
+                    with st.container(border=True):
+                        exibir_grafico(fig_hist, key="mercado_retornos_log")
+
+    with aba_risco:
+        if aba_risco.open:
             st.caption("Beta contra o S&P 500; CAGR do período selecionado; VaR e CVaR diários a 95% de confiança.")
             with st.spinner("Calculando os indicadores de risco e retorno..."):
-                precos_mercado = carregar_precos_fechamento(("^GSPC",), periodos_mercado[periodo_mercado])
+                precos_mercado = carregar_precos_fechamento(("^GSPC",), periodo_yf)
             if precos_mercado.empty or precos_mercado["^GSPC"].dropna().empty:
                 st.warning("Não foi possível obter os preços do S&P 500 para calcular o beta.")
             else:
                 tabela_risco = tabela_risco_retorno(precos_acoes, precos_mercado["^GSPC"])
                 st.dataframe(
                     tabela_risco,
-                    width="stretch", hide_index=True,
+                    width="stretch",
+                    hide_index=True,
                     column_config={
                         "Beta": st.column_config.NumberColumn("Beta", format="%.2f"),
                         "Hurst": st.column_config.NumberColumn("Hurst", format="%.3f"),
@@ -1560,53 +2366,145 @@ with abas[9]:
                         "CVaR (student-t)": st.column_config.NumberColumn("CVaR (student-t)", format="%.2f%%"),
                     },
                 )
-                st.caption("Hurst: abaixo de 0,5 indica reversão à média; perto de 0,5, comportamento aleatório; acima de 0,5, persistência de tendência.")
-                st.plotly_chart(grafico_risco_retorno(precos_acoes, tabela_risco, cores), width="stretch")
-                heatmap_correlacoes = heatmap_correlacao(precos_acoes, cores)
-                if heatmap_correlacoes is not None:
-                    st.plotly_chart(heatmap_correlacoes, width="stretch")
+                st.caption(
+                    "Hurst: abaixo de 0,5 indica reversão à média; perto de 0,5, comportamento aleatório; "
+                    "acima de 0,5, persistência de tendência."
+                )
+                col_r1, col_r2 = st.columns(2)
+                with col_r1:
+                    with st.container(border=True):
+                        exibir_grafico(grafico_risco_retorno(precos_acoes, tabela_risco, cores), key="mercado_risco_retorno")
+                with col_r2:
+                    heatmap_correlacoes = heatmap_correlacao(precos_acoes, cores)
+                    if heatmap_correlacoes is not None:
+                        with st.container(border=True):
+                            exibir_grafico(heatmap_correlacoes, key="mercado_correlacao")
 
-with abas[12]:
-    ticker_projecao = arquivo.stem.removesuffix("_indicators")
-    arquivo_projecoes = Path(RAIZ_PROJECOES) / f"projecoes_{setor}.xlsx"
-    projecoes = (carregar_projecoes(str(arquivo_projecoes), ticker_projecao, arquivo_projecoes.stat().st_mtime)
-                 if arquivo_projecoes.is_file() else None)
-    if projecoes is None or projecoes.empty:
-        st.info(f"Não há projeções de LPA para {ticker_projecao.upper()} em `{arquivo_projecoes}`.")
-    else:
-        ultimo = projecoes.iloc[-1]
-        acima = int((projecoes["resultado"] == "Acima").sum())
-        abaixo = int((projecoes["resultado"] == "Abaixo").sum())
-        coluna_lpa, coluna_projecao, coluna_batidas, coluna_mediana = st.columns(4)
-        coluna_lpa.metric(f"LPA divulgado · {ultimo['periodo']}", f"US$ {ultimo['lpa']:,.2f}",
-                          f"{ultimo['surpresa']:+,.2f} vs projeção")
-        coluna_projecao.metric(f"Projeção do mercado · {ultimo['periodo']}", f"US$ {ultimo['projecao']:,.2f}")
-        coluna_batidas.metric("Trimestres acima da projeção", f"{acima} de {len(projecoes)}",
-                              help=f"{abaixo} abaixo e {len(projecoes) - acima - abaixo} em linha.")
-        mediana = projecoes["surpresa_pct"].median()
-        coluna_mediana.metric("Surpresa mediana", f"{mediana:+.1f}%" if pd.notna(mediana) else "—",
-                              help="Mediana da surpresa percentual; menos sensível a trimestres "
-                                   "com projeção próxima de zero do que a média.")
 
-        st.plotly_chart(grafico_lpa_projecao(projecoes, ticker_projecao.upper(), cores),
-                        width="stretch", key="lpa_projecao")
-        st.plotly_chart(grafico_surpresa_lpa(projecoes, cores), width="stretch", key="lpa_surpresa")
-        st.caption("Exercício = mês de encerramento do trimestre fiscal. Barras azuis: LPA acima da projeção; "
-                   "vermelhas: abaixo; cinza: em linha (diferença de até meio centavo). "
-                   f"Fonte: {arquivo_projecoes.name}, aba {ticker_projecao}.")
+def main() -> None:
+    st.set_page_config(page_title="Indicadores fundamentalistas — EUA", page_icon="📊", layout="wide")
+    aplicar_estilo()
+    cores = PALETA["dark"]
 
-        with st.expander("Tabela"):
-            st.dataframe(
-                projecoes[["divulgacao", "periodo", "lpa", "projecao", "surpresa", "surpresa_pct", "resultado"]]
-                .iloc[::-1],
-                width="stretch", hide_index=True,
-                column_config={
-                    "divulgacao": st.column_config.DateColumn("Divulgação", format="DD/MM/YYYY"),
-                    "periodo": st.column_config.TextColumn("Exercício"),
-                    "lpa": st.column_config.NumberColumn("LPA (US$)", format="%.3f"),
-                    "projecao": st.column_config.NumberColumn("Projeção (US$)", format="%.3f"),
-                    "surpresa": st.column_config.NumberColumn("Surpresa (US$)", format="%+.3f"),
-                    "surpresa_pct": st.column_config.NumberColumn("Surpresa (%)", format="%+.1f%%"),
-                    "resultado": st.column_config.TextColumn("Resultado"),
-                },
+    st.sidebar.markdown("### 📊 Indicadores EUA")
+    secao = st.sidebar.radio("Navegação", SECOES, key="secao_ativa")
+    st.sidebar.divider()
+
+    with st.sidebar.expander("Configurações e dados", expanded=False):
+        raiz = st.text_input("Diretório dos indicadores", value=RAIZ_PADRAO)
+        if st.button("Recarregar dados e preços", width="stretch"):
+            st.cache_data.clear()
+            st.rerun()
+
+    if not Path(raiz).is_dir():
+        st.error(f"Diretório não encontrado: `{raiz}`")
+        st.stop()
+    catalogo = mapear(raiz)
+    if not catalogo:
+        st.error(f"Nenhum arquivo no padrão `<setor>/<empresa>/<ticker>_indicators.xlsx` em `{raiz}`.")
+        st.stop()
+
+    st.sidebar.subheader("Empresa")
+    setor = st.sidebar.selectbox(
+        "Setor",
+        sorted(catalogo),
+        format_func=lambda s: f"{nome_setor(s)} ({len(catalogo[s])})",
+    )
+    empresa = st.sidebar.selectbox(
+        "Empresa",
+        sorted(catalogo[setor]),
+        format_func=lambda e: f"{nome_empresa(e)} ({ticker_do_arquivo(catalogo[setor][e]).upper()})",
+    )
+    caminho = catalogo[setor][empresa]
+    tipo = st.sidebar.segmented_control(
+        "Periodicidade",
+        options=["indicators_10k", "indicators_10q"],
+        default="indicators_10k",
+        selection_mode="single",
+        format_func=lambda valor: "Anual (10-K)" if valor == "indicators_10k" else "Trimestral (10-Q)",
+    ) or "indicators_10k"
+
+    arquivo = Path(caminho)
+    ticker_arquivo = ticker_do_arquivo(arquivo)
+    titulo_empresa = nome_empresa(empresa)
+    arquivo_resultados = arquivo_demonstrativo_de(arquivo, tipo)
+
+    try:
+        df = carregar(caminho, tipo, _mtime_seguro(arquivo), _mtime_seguro(arquivo_resultados))
+    except ValueError:
+        st.error(f"A aba `{tipo}` não foi encontrada em `{arquivo.name}`.")
+        st.stop()
+
+    if df.empty:
+        st.warning(f"A aba `{tipo}` em `{arquivo.name}` não contém períodos válidos.")
+        st.stop()
+
+    aviso_lpa = None
+    if secao == "Fundamentalista" and arquivo_resultados.is_file():
+        lpa_publicado = carregar_lpa(str(arquivo_resultados), tipo, _mtime_seguro(arquivo_resultados))
+        if not lpa_publicado.empty:
+            desdobramentos = carregar_desdobramentos(ticker_arquivo.upper())
+            if desdobramentos is None:
+                aviso_lpa = (
+                    "Não foi possível obter o histórico de desdobramentos no Yahoo Finance; "
+                    "o LPA aparece como publicado, sem ajuste."
+                )
+                desdobramentos = pd.Series(dtype=float)
+            lpa_publicado = lpa_publicado.assign(lpa=ajustar_desdobramentos(lpa_publicado, desdobramentos, tipo))
+            df = df.merge(lpa_publicado[["periodo", "lpa"]], on="periodo", how="left")
+    disponiveis = [coluna for coluna in METRICAS if coluna in df.columns]
+
+    periodos = df["periodo"].tolist()
+    if secao == "Fundamentalista":
+        st.sidebar.subheader("Período")
+        if len(periodos) >= 2:
+            inicio, fim = st.sidebar.select_slider(
+                "Intervalo",
+                options=periodos,
+                value=(periodos[0], periodos[-1]),
+                label_visibility="collapsed",
             )
+            idx_inicio, idx_fim = periodos.index(inicio), periodos.index(fim)
+            df = df.iloc[idx_inicio:idx_fim + 1].reset_index(drop=True)
+        else:
+            st.sidebar.caption(f"Período único disponível: **{periodos[0]}**")
+
+    if secao == "Fundamentalista":
+        render_fundamentalista(
+            df=df,
+            disponiveis=disponiveis,
+            titulo_empresa=titulo_empresa,
+            ticker_arquivo=ticker_arquivo,
+            setor=setor,
+            empresa=empresa,
+            tipo=tipo,
+            arquivo=arquivo,
+            aviso_lpa=aviso_lpa,
+            cores=cores,
+        )
+    elif secao == "Valuation (DCF)":
+        render_dcf(
+            catalogo=catalogo,
+            titulo_empresa=titulo_empresa,
+            ticker_arquivo=ticker_arquivo,
+            setor=setor,
+            empresa=empresa,
+            cores=cores,
+        )
+    elif secao == "Comparação setorial":
+        render_comparacao_setorial(
+            catalogo=catalogo,
+            tipo=tipo,
+            titulo_empresa=titulo_empresa,
+            cores=cores,
+        )
+    else:
+        render_mercado_risco(
+            catalogo=catalogo,
+            ticker_atual=ticker_arquivo.upper(),
+            cores=cores,
+        )
+
+
+if __name__ == "__main__":
+    main()
