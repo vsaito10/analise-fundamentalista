@@ -171,6 +171,7 @@ CELULAS_03_DCF = {
     "cadence": "B51", "cdns": "B51",
     "intel": "B51", "intc": "B51", "micron": "B51", "mu": "B51",
     "marvell": "B51", "mrvl": "B51",
+    "nvidia": "B52", "nvda": "B52",
     "netflix": "B51", "nflx": "B51",
     "palantir": "B51", "pltr": "B51",
     "cloudflare": "B51", "net": "B51",
