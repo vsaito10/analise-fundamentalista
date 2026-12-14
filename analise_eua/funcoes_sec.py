@@ -1774,6 +1774,19 @@ def rename_statement(statement, label_dictionary):
     return statement
 
 
+def _ajustar_mes(dt, map_months):
+    """Substitui o mês conforme `map_months`, limitando o dia ao último dia válido do novo mês."""
+    if pd.isna(dt):
+        return dt
+    try:
+        dt = pd.to_datetime(dt)  # garante que é datetime
+    except (ValueError, TypeError) as e:
+        raise ValueError(f'O valor fornecido não é uma data válida: {dt!r}') from e
+    novo_mes = map_months.get(dt.month, dt.month)
+    ultimo_dia = calendar.monthrange(dt.year, novo_mes)[1]
+    return dt.replace(month=novo_mes, day=min(dt.day, ultimo_dia))
+
+
 def ajustar_mes_01_04_07(dt):
     """
     Ajusta o mês de acordo com o mapeamento:
@@ -1781,17 +1794,7 @@ def ajustar_mes_01_04_07(dt):
       - 05 -> 04
       - 08 -> 07
     """
-    # Dicionário de substituição de meses
-    map_months = {2: 1, 5: 4, 8: 7}
-    
-    if not pd.isna(dt):
-        try:
-            dt = pd.to_datetime(dt)  # garante que é datetime
-            novo_mes = map_months.get(dt.month, dt.month)
-            return dt.replace(month=novo_mes)
-        except (ValueError, TypeError) as e:
-            raise ValueError('O valor fornecido não é uma data válida.') from e
-    return dt
+    return _ajustar_mes(dt, {2: 1, 5: 4, 8: 7})
 
 
 def ajustar_mes_02_05_08(dt):
@@ -1801,17 +1804,7 @@ def ajustar_mes_02_05_08(dt):
       - 04 -> 05
       - 07 -> 08
     """
-    # Dicionário de substituição de meses
-    map_months = {1: 2, 4: 5, 7: 8}
-    
-    if not pd.isna(dt):
-        try:
-            dt = pd.to_datetime(dt)  # garante que é datetime
-            novo_mes = map_months.get(dt.month, dt.month)
-            return dt.replace(month=novo_mes)
-        except (ValueError, TypeError) as e:
-            raise ValueError('O valor fornecido não é uma data válida.') from e
-    return dt
+    return _ajustar_mes(dt, {1: 2, 4: 5, 7: 8})
 
 
 def ajustar_mes_02_05_08_v2(dt):
@@ -1821,17 +1814,7 @@ def ajustar_mes_02_05_08_v2(dt):
       - 06 -> 05
       - 09 -> 08
     """
-    # Dicionário de substituição de meses
-    map_months = {3: 2, 6: 5, 9: 8}
-    
-    if not pd.isna(dt):
-        try:
-            dt = pd.to_datetime(dt)  # garante que é datetime
-            novo_mes = map_months.get(dt.month, dt.month)
-            return dt.replace(month=novo_mes)
-        except (ValueError, TypeError) as e:
-            raise ValueError('O valor fornecido não é uma data válida.') from e
-    return dt
+    return _ajustar_mes(dt, {3: 2, 6: 5, 9: 8})
 
 
 def ajustar_mes_03_06_09(dt):
@@ -1841,17 +1824,7 @@ def ajustar_mes_03_06_09(dt):
       - 07 -> 06
       - 10 -> 09
     """
-    # Dicionário de substituição de meses
-    map_months = {4: 3, 7: 6, 10: 9}
-    
-    if not pd.isna(dt):
-        try:
-            dt = pd.to_datetime(dt)  # garante que é datetime
-            novo_mes = map_months.get(dt.month, dt.month)
-            return dt.replace(month=novo_mes)
-        except (ValueError, TypeError) as e:
-            raise ValueError('O valor fornecido não é uma data válida.') from e
-    return dt
+    return _ajustar_mes(dt, {4: 3, 7: 6, 10: 9})
 
 
 def ajustar_mes_04_07_10(dt):
@@ -1861,17 +1834,7 @@ def ajustar_mes_04_07_10(dt):
       - 08 -> 07
       - 11 -> 10
     """
-    # Dicionário de substituição de meses
-    map_months = {5: 4, 8: 7, 11: 10}
-    
-    if not pd.isna(dt):
-        try:
-            dt = pd.to_datetime(dt)  # garante que é datetime
-            novo_mes = map_months.get(dt.month, dt.month)
-            return dt.replace(month=novo_mes)
-        except (ValueError, TypeError) as e:
-            raise ValueError('O valor fornecido não é uma data válida.') from e
-    return dt
+    return _ajustar_mes(dt, {5: 4, 8: 7, 11: 10})
 
 
 def ajustar_mes_05_08_11(dt):
@@ -1881,17 +1844,7 @@ def ajustar_mes_05_08_11(dt):
       - 07 -> 08
       - 10 -> 11
     """
-    # Dicionário de substituição de meses
-    map_months = {4: 5, 7: 8, 10: 11}
-    
-    if not pd.isna(dt):
-        try:
-            dt = pd.to_datetime(dt)  # garante que é datetime
-            novo_mes = map_months.get(dt.month, dt.month)
-            return dt.replace(month=novo_mes)
-        except (ValueError, TypeError) as e:
-            raise ValueError('O valor fornecido não é uma data válida.') from e
-    return dt
+    return _ajustar_mes(dt, {4: 5, 7: 8, 10: 11})
 
 
 def ajustar_mes_12_03_06(dt):
@@ -1901,17 +1854,7 @@ def ajustar_mes_12_03_06(dt):
       - 02 -> 03
       - 05 -> 06
     """
-    # Dicionário de substituição de meses
-    map_months = {11: 12, 2: 3, 5: 6}
-    
-    if not pd.isna(dt):
-        try:
-            dt = pd.to_datetime(dt)  # garante que é datetime
-            novo_mes = map_months.get(dt.month, dt.month)
-            return dt.replace(month=novo_mes)
-        except (ValueError, TypeError) as e:
-            raise ValueError('O valor fornecido não é uma data válida.') from e
-    return dt
+    return _ajustar_mes(dt, {11: 12, 2: 3, 5: 6})
 
 
 def ajustar_mes_12_03_06_aapl(dt):
@@ -1921,14 +1864,4 @@ def ajustar_mes_12_03_06_aapl(dt):
       - 07 -> 06
       - 04 -> 03
     """
-    # Dicionário de substituição de meses
-    map_months = {11: 12, 7: 6, 4: 3}
-    
-    if not pd.isna(dt):
-        try:
-            dt = pd.to_datetime(dt)  # garante que é datetime
-            novo_mes = map_months.get(dt.month, dt.month)
-            return dt.replace(month=novo_mes)
-        except (ValueError, TypeError) as e:
-            raise ValueError('O valor fornecido não é uma data válida.') from e
-    return dt
+    return _ajustar_mes(dt, {11: 12, 7: 6, 4: 3})
