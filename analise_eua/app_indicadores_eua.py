@@ -25,6 +25,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from curl_cffi.requests import RequestsError
 from plotly.subplots import make_subplots
+from scipy.stats import norm
 from scipy.stats import t as student_t
 from yfinance.exceptions import YFException
 
@@ -1093,33 +1094,92 @@ def linhas_mercado(dados: pd.DataFrame, titulo: str, unidade: str, cores: dict,
     return fig
 
 
-MAX_ATIVOS_HISTOGRAMA = 34
-
-
 def grafico_retornos_logaritmicos(precos: pd.DataFrame, cores: dict) -> go.Figure | None:
-    """Reutiliza o subplot de histogramas e retornos logarítmicos com adaptação ao tema do painel."""
-    if len(precos.columns) > MAX_ATIVOS_HISTOGRAMA:
+    """Exibe, por ação, histograma com curva normal e série temporal dos retornos logarítmicos."""
+    retornos = np.log(precos / precos.shift(1)).dropna(how="all")
+    colunas_validas = [col for col in retornos.columns if retornos[col].dropna().shape[0] >= 2]
+    if not colunas_validas:
         return None
-    retornos_comuns = np.log(precos / precos.shift(1)).dropna()
-    if len(retornos_comuns) < 2:
-        return None
-    try:
-        from funcoes_eua import plot_indicators_subplot_histogram
-    except ModuleNotFoundError:
-        from analise_eua.funcoes_eua import plot_indicators_subplot_histogram
-    fig = plot_indicators_subplot_histogram(precos, "ações selecionadas")
+
+    n_linhas = len(colunas_validas)
+    altura_plot_linha = 290
+    espaco_px = 76
+    margem_topo, margem_base = 78, 24
+    altura_util = n_linhas * altura_plot_linha + max(0, n_linhas - 1) * espaco_px
+    espacamento_vertical = (
+        min(espaco_px / altura_util, 0.9 / (n_linhas - 1)) if n_linhas > 1 else 0.0
+    )
+
+    titulos = [
+        item
+        for ticker in colunas_validas
+        for item in (f"<b>{ticker}</b> — distribuição", f"<b>{ticker}</b> — série temporal")
+    ]
+    fig = make_subplots(
+        rows=n_linhas,
+        cols=2,
+        subplot_titles=titulos,
+        vertical_spacing=espacamento_vertical,
+        horizontal_spacing=0.06,
+    )
+    for indice, ticker in enumerate(colunas_validas, start=1):
+        serie = retornos[ticker].dropna()
+        cor = _cor_serie(cores, indice - 1)
+        fig.add_trace(
+            go.Histogram(
+                x=serie,
+                nbinsx=150,
+                histnorm="probability density",
+                marker_color=cor,
+                hovertemplate=f"<b>{ticker}</b><br>Retorno log: %{{x:.4f}}<br>Densidade: %{{y:.2f}}<extra></extra>",
+            ),
+            row=indice,
+            col=1,
+        )
+        if serie.nunique() > 1:
+            media, desvio = norm.fit(serie)
+            valores_x = np.linspace(serie.min(), serie.max(), 100)
+            fig.add_trace(
+                go.Scatter(
+                    x=valores_x,
+                    y=norm.pdf(valores_x, media, desvio),
+                    mode="lines",
+                    line={"color": cores["negativo"], "width": 1.4},
+                    hoverinfo="skip",
+                    showlegend=False,
+                ),
+                row=indice,
+                col=1,
+            )
+        fig.add_vline(x=0, line={"color": cores["negativo"], "width": 1, "dash": "dot"}, row=indice, col=1)
+        fig.add_trace(
+            go.Scatter(
+                x=serie.index,
+                y=serie,
+                mode="lines",
+                line={"color": cor, "width": 1.5},
+                hovertemplate=f"<b>{ticker}</b><br>%{{x|%d/%m/%Y}}: %{{y:.4f}}<extra></extra>",
+                showlegend=False,
+            ),
+            row=indice,
+            col=2,
+        )
+        fig.add_hline(y=0, line={"color": cores["negativo"], "width": 1, "dash": "dot"}, row=indice, col=2)
+
+    fig.update_annotations(font={"size": 13, "color": cores["texto"]}, yshift=6)
     fig.update_layout(
-        title={'text': "Histogramas e série temporal dos retornos logarítmicos",
-               'font': {'size': 15, 'color': cores["texto"]}, 'x': 0, 'xanchor': "left"},
-        width=None,
+        title={"text": "Histogramas e série temporal dos retornos logarítmicos",
+               "font": {"size": 15, "color": cores["texto"]}, "x": 0, "xanchor": "left"},
+        height=max(420, altura_util + margem_topo + margem_base),
+        margin={"l": 8, "r": 24, "t": margem_topo, "b": margem_base},
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font={'family': "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-              'color': cores["texto_2"], 'size': 12},
-        margin={'l': 8, 'r': 24, 't': 64, 'b': 16},
+        font={"family": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+              "color": cores["texto_2"], "size": 12},
+        showlegend=False,
     )
-    fig.update_xaxes(gridcolor=cores["grade"], linecolor=cores["grade"])
-    fig.update_yaxes(gridcolor=cores["grade"], linecolor=cores["grade"])
+    fig.update_xaxes(showgrid=False, linecolor=cores["grade"], tickcolor=cores["grade"], ticks="outside")
+    fig.update_yaxes(showgrid=True, gridcolor=cores["grade"], zeroline=False)
     return fig
 
 
@@ -2330,18 +2390,12 @@ def render_mercado_risco(catalogo: dict, ticker_atual: str, cores: dict) -> None
                             key="mercado_vol_60",
                         )
 
-            if len(precos_acoes.columns) > MAX_ATIVOS_HISTOGRAMA:
-                st.info(
-                    f"Os histogramas individuais suportam até {MAX_ATIVOS_HISTOGRAMA} ações simultâneas "
-                    f"({len(precos_acoes.columns)} selecionadas)."
-                )
+            fig_hist = grafico_retornos_logaritmicos(precos_acoes, cores)
+            if fig_hist is None:
+                st.info("Não há pregões suficientes para gerar os histogramas de retornos logarítmicos.")
             else:
-                fig_hist = grafico_retornos_logaritmicos(precos_acoes, cores)
-                if fig_hist is None:
-                    st.info("Não há pregões em comum suficientes entre as ações selecionadas para gerar o histograma.")
-                else:
-                    with st.container(border=True):
-                        exibir_grafico(fig_hist, key="mercado_retornos_log")
+                with st.container(border=True):
+                    exibir_grafico(fig_hist, key="mercado_retornos_log")
 
     with aba_risco:
         if aba_risco.open:
